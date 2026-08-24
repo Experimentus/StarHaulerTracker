@@ -3,7 +3,7 @@
 Real-time dashboard for tracking Star Citizen hauling contracts. StarHaulerTracker watches your `Game.log` in real time, automatically detects accepted contracts, tracks pickup/delivery progress and cargo, and shows it all in a clean local browser dashboard.
 
 Not affiliated with Cloud Imperium Games or Roberts Space Industries. Star Citizen® is a trademark of Cloud Imperium Rights LLC.
-
+![alt text](https://github.com/adam-p/markdown-here/raw/master/starhaulertracker/img/StarHaulerTracker.png "StarHaulerTracker")
 ## Features
 
 - Live-updating dashboard (Active / Completed / Abandoned / Failed contracts) — no page refresh needed
