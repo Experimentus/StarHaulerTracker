@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}StarHaulerTracker{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">&#10022;</span>
+    <span class="brand-name">StarHauler<span class="accent">Tracker</span></span>
+  </div>
+  <nav class="topnav">
+    <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' else '' }}">Dashboard</a>
+    <a href="{{ url_for('settings') }}" class="{{ 'active' if request.endpoint == 'settings' else '' }}">Settings</a>
+    <a href="{{ url_for('debug_page') }}" class="{{ 'active' if request.endpoint == 'debug_page' else '' }}">Debug</a>
+  </nav>
+  <div class="ship-capacity" id="ship-capacity">
+    <select id="ship-select">
+      <option value="">Ship&hellip;</option>
+    </select>
+    <span class="ship-capacity-readout" id="ship-capacity-readout">&mdash;</span>
+  </div>
+  <div class="status-indicator" id="watcher-status" data-status="">
+    <span class="status-dot"></span>
+    <span class="status-text">Connecting&hellip;</span>
+  </div>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+<script src="{{ url_for('static', filename='js/topbar.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

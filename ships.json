@@ -1,0 +1,467 @@
+[
+    {
+        "id": 1,
+        "name": "100i",
+        "cargoCapacity": 2
+    },
+    {
+        "id": 2,
+        "name": "125a",
+        "cargoCapacity": 2
+    },
+    {
+        "id": 3,
+        "name": "135c",
+        "cargoCapacity": 6
+    },
+    {
+        "id": 4,
+        "name": "300i",
+        "cargoCapacity": 8
+    },
+    {
+        "id": 5,
+        "name": "315p",
+        "cargoCapacity": 12
+    },
+    {
+        "id": 6,
+        "name": "325a",
+        "cargoCapacity": 4
+    },
+    {
+        "id": 7,
+        "name": "350r",
+        "cargoCapacity": 4
+    },
+    {
+        "id": 8,
+        "name": "400i",
+        "cargoCapacity": 42
+    },
+    {
+        "id": 9,
+        "name": "600i",
+        "cargoCapacity": 44
+    },
+    {
+        "id": 10,
+        "name": "600i Touring",
+        "cargoCapacity": 20
+    },
+    {
+        "id": 11,
+        "name": "890 Jump",
+        "cargoCapacity": 388
+    },
+    {
+        "id": 12,
+        "name": "A2 Starlifter",
+        "cargoCapacity": 216
+    },
+    {
+        "id": 13,
+        "name": "Apollo Medivac",
+        "cargoCapacity": 32
+    },
+    {
+        "id": 14,
+        "name": "Apollo Triage",
+        "cargoCapacity": 32
+    },
+    {
+        "id": 15,
+        "name": "Asgard",
+        "cargoCapacity": 180
+    },
+    {
+        "id": 16,
+        "name": "Aurora CL",
+        "cargoCapacity": 6
+    },
+    {
+        "id": 17,
+        "name": "Aurora ES",
+        "cargoCapacity": 3
+    },
+    {
+        "id": 18,
+        "name": "Aurora ES Mk I",
+        "cargoCapacity": 3
+    },
+    {
+        "id": 19,
+        "name": "Aurora LN Mk I",
+        "cargoCapacity": 3
+    },
+    {
+        "id": 20,
+        "name": "Aurora LX Mk I",
+        "cargoCapacity": 3
+    },
+    {
+        "id": 21,
+        "name": "Aurora MR Mk I",
+        "cargoCapacity": 3
+    },
+    {
+        "id": 22,
+        "name": "Avenger Titan",
+        "cargoCapacity": 8
+    },
+    {
+        "id": 23,
+        "name": "Avenger Titan Renegade",
+        "cargoCapacity": 8
+    },
+    {
+        "id": 24,
+        "name": "C1 Spirit",
+        "cargoCapacity": 64
+    },
+    {
+        "id": 25,
+        "name": "C2 Starlifter",
+        "cargoCapacity": 696
+    },
+    {
+        "id": 26,
+        "name": "Carrack",
+        "cargoCapacity": 456
+    },
+    {
+        "id": 27,
+        "name": "Caterpillar",
+        "cargoCapacity": 576
+    },
+    {
+        "id": 28,
+        "name": "Clipper",
+        "cargoCapacity": 12
+    },
+    {
+        "id": 29,
+        "name": "Constellation Andromeda",
+        "cargoCapacity": 96
+    },
+    {
+        "id": 30,
+        "name": "Constellation Aquila",
+        "cargoCapacity": 96
+    },
+    {
+        "id": 31,
+        "name": "Constellation Phoenix",
+        "cargoCapacity": 80
+    },
+    {
+        "id": 32,
+        "name": "Constellation Taurus",
+        "cargoCapacity": 174
+    },
+    {
+        "id": 33,
+        "name": "Corsair",
+        "cargoCapacity": 72
+    },
+    {
+        "id": 34,
+        "name": "Cutlass Black",
+        "cargoCapacity": 46
+    },
+    {
+        "id": 35,
+        "name": "Cutlass Blue",
+        "cargoCapacity": 12
+    },
+    {
+        "id": 36,
+        "name": "Cutlass Red",
+        "cargoCapacity": 12
+    },
+    {
+        "id": 37,
+        "name": "Cutter",
+        "cargoCapacity": 4
+    },
+    {
+        "id": 38,
+        "name": "Cutter Rambler",
+        "cargoCapacity": 2
+    },
+    {
+        "id": 39,
+        "name": "Cutter Scout",
+        "cargoCapacity": 2
+    },
+    {
+        "id": 40,
+        "name": "Fortune",
+        "cargoCapacity": 16
+    },
+    {
+        "id": 41,
+        "name": "Fortune Teach's Special",
+        "cargoCapacity": 16
+    },
+    {
+        "id": 42,
+        "name": "Freelancer",
+        "cargoCapacity": 66
+    },
+    {
+        "id": 43,
+        "name": "Freelancer DUR",
+        "cargoCapacity": 36
+    },
+    {
+        "id": 44,
+        "name": "Freelancer MAX",
+        "cargoCapacity": 120
+    },
+    {
+        "id": 45,
+        "name": "Freelancer MIS",
+        "cargoCapacity": 36
+    },
+    {
+        "id": 46,
+        "name": "Golem",
+        "cargoCapacity": 32
+    },
+    {
+        "id": 47,
+        "name": "Golem Teach's Special",
+        "cargoCapacity": 64
+    },
+    {
+        "id": 48,
+        "name": "Hammerhead",
+        "cargoCapacity": 64
+    },
+    {
+        "id": 49,
+        "name": "Hermes",
+        "cargoCapacity": 288
+    },
+    {
+        "id": 50,
+        "name": "Hull A",
+        "cargoCapacity": 64
+    },
+    {
+        "id": 51,
+        "name": "Hull B",
+        "cargoCapacity": 512
+    },
+    {
+        "id": 52,
+        "name": "Hull C",
+        "cargoCapacity": 4608
+    },
+    {
+        "id": 53,
+        "name": "Hull D",
+        "cargoCapacity": 6912
+    },
+    {
+        "id": 54,
+        "name": "Hull E",
+        "cargoCapacity": 12288
+    },
+    {
+        "id": 55,
+        "name": "Idris-M",
+        "cargoCapacity": 1326
+    },
+    {
+        "id": 56,
+        "name": "Idris-P",
+        "cargoCapacity": 1374
+    },
+    {
+        "id": 57,
+        "name": "Intrepid",
+        "cargoCapacity": 8
+    },
+    {
+        "id": 58,
+        "name": "Ironclad",
+        "cargoCapacity": 2200
+    },
+    {
+        "id": 59,
+        "name": "Ironclad Assault",
+        "cargoCapacity": 1440
+    },
+    {
+        "id": 60,
+        "name": "M2 Starlifter",
+        "cargoCapacity": 522
+    },
+    {
+        "id": 61,
+        "name": "M80",
+        "cargoCapacity": 2
+    },
+    {
+        "id": 62,
+        "name": "MPUV Cargo",
+        "cargoCapacity": 2
+    },
+    {
+        "id": 63,
+        "name": "Mercury Star Runner",
+        "cargoCapacity": 144
+    },
+    {
+        "id": 64,
+        "name": "Mole",
+        "cargoCapacity": 96
+    },
+    {
+        "id": 65,
+        "name": "Mole Teach's Special",
+        "cargoCapacity": 96
+    },
+    {
+        "id": 66,
+        "name": "Mustang Alpha",
+        "cargoCapacity": 4
+    },
+    {
+        "id": 67,
+        "name": "Mustang Beta",
+        "cargoCapacity": 4
+    },
+    {
+        "id": 68,
+        "name": "Mustang Delta",
+        "cargoCapacity": 4
+    },
+    {
+        "id": 69,
+        "name": "Mustang Gamma",
+        "cargoCapacity": 4
+    },
+    {
+        "id": 70,
+        "name": "Nomad",
+        "cargoCapacity": 24
+    },
+    {
+        "id": 71,
+        "name": "Nomad Teach's Special",
+        "cargoCapacity": 24
+    },
+    {
+        "id": 72,
+        "name": "Paladin",
+        "cargoCapacity": 4
+    },
+    {
+        "id": 73,
+        "name": "Perseus",
+        "cargoCapacity": 96
+    },
+    {
+        "id": 74,
+        "name": "Polaris",
+        "cargoCapacity": 576
+    },
+    {
+        "id": 75,
+        "name": "Prospector",
+        "cargoCapacity": 32
+    },
+    {
+        "id": 76,
+        "name": "Prowler Utility",
+        "cargoCapacity": 32
+    },
+    {
+        "id": 77,
+        "name": "Raft",
+        "cargoCapacity": 192
+    },
+    {
+        "id": 78,
+        "name": "Reclaimer",
+        "cargoCapacity": 420
+    },
+    {
+        "id": 79,
+        "name": "Reclaimer Teach's Special",
+        "cargoCapacity": 420
+    },
+    {
+        "id": 80,
+        "name": "Redeemer",
+        "cargoCapacity": 2
+    },
+    {
+        "id": 81,
+        "name": "Reliant Kore",
+        "cargoCapacity": 6
+    },
+    {
+        "id": 82,
+        "name": "SRV",
+        "cargoCapacity": 12
+    },
+    {
+        "id": 83,
+        "name": "Shiv",
+        "cargoCapacity": 32
+    },
+    {
+        "id": 84,
+        "name": "Starfarer",
+        "cargoCapacity": 291
+    },
+    {
+        "id": 85,
+        "name": "Starfarer Gemini",
+        "cargoCapacity": 291
+    },
+    {
+        "id": 86,
+        "name": "Starfarer Teach's Special",
+        "cargoCapacity": 96
+    },
+    {
+        "id": 87,
+        "name": "Starlancer MAX",
+        "cargoCapacity": 224
+    },
+    {
+        "id": 88,
+        "name": "Starlancer TAC",
+        "cargoCapacity": 96
+    },
+    {
+        "id": 89,
+        "name": "Valkyrie",
+        "cargoCapacity": 90
+    },
+    {
+        "id": 90,
+        "name": "Vulture",
+        "cargoCapacity": 12
+    },
+    {
+        "id": 91,
+        "name": "Vulture Teach's Special",
+        "cargoCapacity": 12
+    },
+    {
+        "id": 92,
+        "name": "Zeus Mk II CL",
+        "cargoCapacity": 128
+    },
+    {
+        "id": 93,
+        "name": "Zeus Mk II ES",
+        "cargoCapacity": 32
+    }
+]

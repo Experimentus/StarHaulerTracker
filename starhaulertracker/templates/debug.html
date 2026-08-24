@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h1>Debug &mdash; recent parser events</h1>
+  <p class="hint">Newest first. For verifying the parser against real gameplay &mdash; not the primary UI.</p>
+  <table class="debug-table">
+    <thead><tr><th>Time</th><th>Event</th><th>Mission ID</th><th>Objective ID</th></tr></thead>
+    <tbody id="debug-body">
+      {% for e in events %}
+      <tr>
+        <td>{{ e.time }}</td>
+        <td>{{ e.label }}</td>
+        <td class="mono">{{ e.mission_id }}</td>
+        <td class="mono">{{ e.objective_id or '' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="empty-state">No events recorded yet this session.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/debug.js') }}"></script>
+{% endblock %}

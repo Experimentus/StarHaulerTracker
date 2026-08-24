@@ -1,0 +1,14 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Player-local data: personal mission history, settings, logs
+starhaulertracker/data/
+
+# Claude Code tooling config (not part of the app)
+.claude/
+
+# Editor/OS cruft
+.vscode/
+Thumbs.db

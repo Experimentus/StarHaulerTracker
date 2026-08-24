@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="stats-bar" id="stats-bar" aria-label="Session stats">
+  <div class="stat"><span class="stat-value" id="stat-active">&mdash;</span><span class="stat-label">Active</span></div>
+  <div class="stat"><span class="stat-value" id="stat-completed">&mdash;</span><span class="stat-label">Completed</span></div>
+  <div class="stat"><span class="stat-value" id="stat-abandoned">&mdash;</span><span class="stat-label">Abandoned</span></div>
+  <div class="stat"><span class="stat-value" id="stat-scu">&mdash;</span><span class="stat-label">Completed SCU</span></div>
+  <div class="stat"><span class="stat-value" id="stat-reward">&mdash;</span><span class="stat-label">Reward total (aUEC)</span></div>
+  <div class="stat"><span class="stat-value" id="stat-avg">&mdash;</span><span class="stat-label">Avg aUEC / SCU</span></div>
+</section>
+
+<div class="tabs" role="tablist">
+  <button class="tab-btn active" data-tab="active">Active</button>
+  <button class="tab-btn" data-tab="completed">Completed</button>
+  <button class="tab-btn" data-tab="abandoned">Abandoned</button>
+  <button class="tab-btn" data-tab="failed">Failed</button>
+</div>
+
+<section class="mission-grid" id="mission-grid">
+  <p class="empty-state">Loading missions&hellip;</p>
+</section>
+
+<datalist id="known-locations-list"></datalist>
+
+<template id="mission-card-template">
+  <article class="mission-card">
+    <header class="card-header">
+      <h3 class="card-title"></h3>
+      <span class="status-badge"></span>
+    </header>
+    <p class="card-subtitle"></p>
+    <div class="card-cargo"></div>
+    <div class="card-stale-hint"></div>
+    <div class="card-section pickups-section">
+      <h4>Pickup</h4>
+      <ul class="pickup-list"></ul>
+    </div>
+    <div class="card-section deliveries-section">
+      <h4>Deliveries</h4>
+      <ul class="delivery-list"></ul>
+    </div>
+    <div class="card-container-size"></div>
+    <div class="card-meta"></div>
+    <div class="card-reward"></div>
+    <details class="card-details">
+      <summary>Technical details</summary>
+      <dl class="details-list"></dl>
+    </details>
+    <div class="card-actions">
+      <button type="button" class="action-btn abandon-btn">Mark abandoned</button>
+      <button type="button" class="action-btn delete-btn">Delete</button>
+    </div>
+  </article>
+</template>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}

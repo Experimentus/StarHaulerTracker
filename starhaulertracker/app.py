@@ -1,0 +1,403 @@
+"""Flask app: dashboard, JSON API, SSE live updates, and the Game.log watcher."""
+
+import collections
+import json
+import os
+import queue
+import sys
+import threading
+import webbrowser
+from datetime import datetime
+
+from flask import Flask, Response, jsonify, redirect, render_template, request, url_for
+
+import config
+import database
+import reference_data
+from log_watcher import STATUS_NOT_CONFIGURED, STATUS_NOT_FOUND, LogWatcher
+from models import MISSION_STATUSES, parse_reward_input
+
+app = Flask(__name__)
+
+cfg = config.load_config()
+database.init_db(config.DB_PATH)
+
+watcher = None
+watcher_lock = threading.Lock()
+watcher_status = {"status": STATUS_NOT_FOUND if cfg.get("log_path") else STATUS_NOT_CONFIGURED}
+status_lock = threading.Lock()
+
+debug_events = collections.deque(maxlen=300)
+debug_lock = threading.Lock()
+
+
+class SSEBroadcaster:
+    def __init__(self):
+        self._clients = []
+        self._lock = threading.Lock()
+
+    def register(self):
+        q = queue.Queue()
+        with self._lock:
+            self._clients.append(q)
+        return q
+
+    def unregister(self, q):
+        with self._lock:
+            if q in self._clients:
+                self._clients.remove(q)
+
+    def broadcast(self, data):
+        with self._lock:
+            clients = list(self._clients)
+        for q in clients:
+            q.put(data)
+
+
+broadcaster = SSEBroadcaster()
+
+
+def on_status_change(status):
+    with status_lock:
+        watcher_status["status"] = status
+    broadcaster.broadcast({"kind": "status", "status": status})
+
+
+def record_debug(entry):
+    with debug_lock:
+        debug_events.appendleft(entry)
+
+
+def broadcast_missions(debug_entry=None):
+    if debug_entry is not None:
+        record_debug(debug_entry)
+    broadcaster.broadcast(
+        {"kind": "mission_update", "event": debug_entry, "missions": database.get_missions_grouped()}
+    )
+
+
+def dispatch_event(event):
+    etype = event["type"]
+    ts = event.get("timestamp")
+    mission_id = event.get("mission_id")
+    label = None
+
+    if etype == "contract_accepted":
+        is_new = database.upsert_mission_accepted(
+            mission_id, event["title"], event["rank"], event["shipment_size"], event["route_summary"], ts
+        )
+        label = "Contract Accepted" if is_new else "Contract Accepted (restored)"
+    elif etype == "delivery_objective":
+        database.upsert_objective(
+            mission_id,
+            event["objective_id"],
+            event["objective_type"],
+            event["cargo"],
+            event["destination"],
+            event["current_scu"],
+            event["total_scu"],
+            ts,
+        )
+        label = "New Objective"
+    elif etype == "objective_completed":
+        database.complete_objective(mission_id, event["objective_id"], ts)
+        label = "Objective Completed"
+    elif etype == "mission_completed":
+        database.complete_mission(mission_id, ts)
+        label = "Mission Completed"
+    elif etype == "mission_abandoned":
+        database.abandon_mission(mission_id, ts)
+        label = "Mission Abandoned"
+    elif etype == "mission_failed":
+        database.fail_mission(mission_id, ts)
+        label = "Mission Failed"
+    elif etype == "objective_marker":
+        database.record_objective_marker(
+            mission_id,
+            event["objective_id"],
+            event["objective_type"],
+            event["generator"],
+            event["internal_contract"],
+            event["contract_definition_id"],
+            event["position_x"],
+            event["position_y"],
+            event["position_z"],
+            event["zone_host_id"],
+            ts,
+        )
+        label = f"Objective Marker ({event['objective_type']})"
+    else:
+        return
+
+    debug_entry = {
+        "time": datetime.now().strftime("%H:%M:%S"),
+        "type": etype,
+        "label": label,
+        "mission_id": mission_id,
+        "objective_id": event.get("objective_id"),
+    }
+    broadcast_missions(debug_entry)
+
+
+def start_watcher(log_path):
+    global watcher
+    with watcher_lock:
+        if watcher is not None:
+            watcher.stop()
+            watcher.join(timeout=2)
+            watcher = None
+        if not log_path:
+            on_status_change(STATUS_NOT_CONFIGURED)
+            return
+        watcher = LogWatcher(log_path, on_event=dispatch_event, on_status_change=on_status_change)
+        watcher.start()
+
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/settings", methods=["GET", "POST"])
+def settings():
+    global cfg
+    if request.method == "POST":
+        cfg["log_path"] = request.form.get("log_path", "").strip()
+        try:
+            cfg["port"] = int(request.form.get("port", cfg["port"]))
+        except ValueError:
+            pass
+        cfg["auto_open_browser"] = "auto_open_browser" in request.form
+        cfg["start_watching_on_launch"] = "start_watching_on_launch" in request.form
+        config.save_config(cfg)
+        start_watcher(cfg["log_path"])
+        return redirect(url_for("settings", saved=1))
+    return render_template("settings.html", cfg=cfg, saved=request.args.get("saved"))
+
+
+@app.route("/api/detect-log-path")
+def api_detect_log_path():
+    return jsonify({"log_path": config.detect_star_citizen_log_path()})
+
+
+@app.route("/debug")
+def debug_page():
+    with debug_lock:
+        events = list(debug_events)
+    return render_template("debug.html", events=events)
+
+
+@app.route("/api/missions")
+def api_missions():
+    return jsonify(database.get_missions_grouped())
+
+
+@app.route("/api/stats")
+def api_stats():
+    return jsonify(database.get_stats())
+
+
+@app.route("/api/status")
+def api_status():
+    with status_lock:
+        status = dict(watcher_status)
+    status["log_path"] = cfg["log_path"]
+    return jsonify(status)
+
+
+@app.route("/api/debug/events")
+def api_debug_events():
+    with debug_lock:
+        return jsonify(list(debug_events))
+
+
+@app.route("/api/missions/<mission_id>/container_size", methods=["POST"])
+def api_set_container_size(mission_id):
+    if database.get_mission(mission_id) is None:
+        return jsonify({"error": "Mission not found"}), 404
+    payload = request.get_json(silent=True) or {}
+    raw = payload.get("container_size")
+    if raw in (None, ""):
+        database.set_container_size(mission_id, None)
+        broadcast_missions()
+        return jsonify(database.get_mission(mission_id))
+    try:
+        container_size = int(raw)
+        if container_size <= 0:
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify({"error": "Container size must be a positive whole number"}), 400
+    database.set_container_size(mission_id, container_size)
+    broadcast_missions()
+    return jsonify(database.get_mission(mission_id))
+
+
+@app.route("/api/missions/<mission_id>/objectives/<objective_id>/location", methods=["POST", "DELETE"])
+def api_set_objective_location(mission_id, objective_id):
+    mission = database.get_mission(mission_id)
+    if mission is None:
+        return jsonify({"error": "Mission not found"}), 404
+    objective = next((o for o in mission["objectives"] if o["objective_id"] == objective_id), None)
+    if objective is None:
+        return jsonify({"error": "Objective not found"}), 404
+
+    if request.method == "DELETE":
+        database.set_objective_location(mission_id, objective_id, None)
+    else:
+        payload = request.get_json(silent=True) or {}
+        location = (payload.get("location") or "").strip()
+        if not location:
+            return jsonify({"error": "Location cannot be empty"}), 400
+
+        cargo = (payload.get("cargo") or "").strip() or None
+
+        raw_scu = payload.get("total_scu")
+        total_scu = None
+        if raw_scu not in (None, ""):
+            try:
+                total_scu = int(raw_scu)
+                if total_scu < 0:
+                    raise ValueError
+            except (TypeError, ValueError):
+                return jsonify({"error": "SCU must be a non-negative whole number"}), 400
+
+        database.set_objective_location(mission_id, objective_id, location, cargo, total_scu)
+
+    broadcast_missions()
+    return jsonify(database.get_mission(mission_id))
+
+
+@app.route("/api/missions/<mission_id>/objectives/<objective_id>/skip", methods=["POST"])
+def api_set_objective_skipped(mission_id, objective_id):
+    mission = database.get_mission(mission_id)
+    if mission is None:
+        return jsonify({"error": "Mission not found"}), 404
+    objective = next((o for o in mission["objectives"] if o["objective_id"] == objective_id), None)
+    if objective is None:
+        return jsonify({"error": "Objective not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    database.set_objective_skipped(mission_id, objective_id, bool(payload.get("skipped", True)))
+    broadcast_missions()
+    return jsonify(database.get_mission(mission_id))
+
+
+@app.route("/api/known-locations")
+def api_known_locations():
+    return jsonify(database.get_known_locations())
+
+
+@app.route("/api/ships")
+def api_ships():
+    return jsonify(reference_data.get_ships())
+
+
+@app.route("/api/cargo-load")
+def api_cargo_load():
+    return jsonify({"used_scu": database.get_active_cargo_load()})
+
+
+@app.route("/api/missions/<mission_id>/reward", methods=["POST"])
+def api_set_reward(mission_id):
+    if database.get_mission(mission_id) is None:
+        return jsonify({"error": "Mission not found"}), 404
+    payload = request.get_json(silent=True) or {}
+    try:
+        reward = parse_reward_input(payload.get("reward"))
+    except ValueError:
+        return jsonify({"error": "Invalid reward value"}), 400
+    database.set_reward(mission_id, reward)
+    broadcast_missions()
+    return jsonify(database.get_mission(mission_id))
+
+
+@app.route("/api/missions/<mission_id>/reward", methods=["DELETE"])
+def api_clear_reward(mission_id):
+    if database.get_mission(mission_id) is None:
+        return jsonify({"error": "Mission not found"}), 404
+    database.set_reward(mission_id, None)
+    broadcast_missions()
+    return jsonify(database.get_mission(mission_id))
+
+
+@app.route("/api/missions/<mission_id>/status", methods=["POST"])
+def api_set_mission_status(mission_id):
+    if database.get_mission(mission_id) is None:
+        return jsonify({"error": "Mission not found"}), 404
+    payload = request.get_json(silent=True) or {}
+    status = payload.get("status")
+    if status not in MISSION_STATUSES:
+        return jsonify({"error": f"Status must be one of {MISSION_STATUSES}"}), 400
+    database.manual_set_status(mission_id, status)
+    broadcast_missions()
+    return jsonify(database.get_mission(mission_id))
+
+
+@app.route("/api/missions/<mission_id>", methods=["DELETE"])
+def api_dismiss_mission(mission_id):
+    if database.get_mission(mission_id) is None:
+        return jsonify({"error": "Mission not found"}), 404
+    database.dismiss_mission(mission_id)
+    broadcast_missions()
+    return jsonify({"dismissed": mission_id})
+
+
+@app.route("/api/stream")
+def api_stream():
+    def gen():
+        client_queue = broadcaster.register()
+        try:
+            yield "retry: 3000\n\n"
+            while True:
+                try:
+                    data = client_queue.get(timeout=15)
+                    yield f"data: {json.dumps(data)}\n\n"
+                except queue.Empty:
+                    yield ": heartbeat\n\n"
+        finally:
+            broadcaster.unregister(client_queue)
+
+    return Response(
+        gen(),
+        mimetype="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+def _open_browser(url):
+    webbrowser.open(url)
+
+
+def _run_server():
+    app.run(host="127.0.0.1", port=cfg["port"], threaded=True, debug=False, use_reloader=False)
+
+
+if __name__ == "__main__":
+    if sys.stdout is None:
+        # Launched via pythonw.exe (no console) -- redirect output to a log
+        # file instead of losing it, so a startup problem is still debuggable.
+        log_file = open(os.path.join(config.DATA_DIR, "app.log"), "a", encoding="utf-8")
+        sys.stdout = log_file
+        sys.stderr = log_file
+
+    import scwiki_sync
+
+    scwiki_sync.sync_if_stale()
+
+    if cfg.get("start_watching_on_launch", True):
+        start_watcher(cfg["log_path"])
+
+    launch_url = f"http://localhost:{cfg['port']}"
+    if cfg.get("auto_open_browser", True):
+        threading.Timer(1.0, _open_browser, args=(launch_url,)).start()
+
+    server_thread = threading.Thread(target=_run_server, daemon=True)
+    server_thread.start()
+
+    try:
+        from tray import run_tray
+
+        run_tray(launch_url, on_exit=lambda: os._exit(0))
+    except ImportError:
+        # pystray/Pillow not installed -- just block on the server thread.
+        server_thread.join()
