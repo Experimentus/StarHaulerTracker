@@ -1,6 +1,6 @@
 # StarHaulerTracker
 
-Real-time dashboard for tracking Star Citizen hauling contracts. StarHaulerTracker watches your `Game.log` in real time, automatically detects accepted contracts, tracks pickup/delivery progress and cargo, and shows it all in a clean local browser dashboard — no manual logging required.
+Real-time dashboard for tracking Star Citizen hauling contracts. StarHaulerTracker watches your `Game.log` in real time, automatically detects accepted contracts, tracks pickup/delivery progress and cargo, and shows it all in a clean local browser dashboard.
 
 Not affiliated with Cloud Imperium Games or Roberts Space Industries. Star Citizen® is a trademark of Cloud Imperium Rights LLC.
 
@@ -35,7 +35,7 @@ The app tails `Game.log`, parses recognized events (contract acceptance, objecti
 
 ## Data credits
 
-- `options.json` (locations) and `cargoTypes.json` (commodities) are sourced from the [StarCitizenWiki API](https://github.com/StarCitizenWiki/API) (MIT licensed), refreshed automatically about once a day. Game data via that project is community-sourced from the game files, consistent with Cloud Imperium Games' fan content policy.
+- `options.json` (locations) and `cargoTypes.json` (commodities) are sourced from the [StarCitizenWiki API](https://github.com/StarCitizenWiki/API) (MIT licensed), refreshed automatically about once a day. Game data via that project is community-sourced from the game files.
 - `ships.json` (ship cargo capacities) is maintained by the project author.
 
 ## License
