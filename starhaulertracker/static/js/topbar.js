@@ -29,7 +29,11 @@
   async function loadShips() {
     try {
       const res = await fetch('/api/ships');
-      ships = await res.json();
+      const allShips = await res.json();
+      // The picker is for choosing a hauler to check cargo space against --
+      // fighters/ground vehicles (0 SCU) from the full ships.json list
+      // would just be dead weight here.
+      ships = allShips.filter(s => s.cargoCapacity > 0);
       select.innerHTML = '<option value="">Ship&hellip;</option>';
       for (const ship of ships) {
         const opt = document.createElement('option');

@@ -21,6 +21,24 @@ Not affiliated with Cloud Imperium Games or Roberts Space Industries. Star Citiz
 - Windows
 - Python 3.10+ ([python.org](https://www.python.org/downloads/) — check "Add python.exe to PATH" during install)
 - Star Citizen
+- [Smart Citizen](https://github.com/Osiris-DevWorks/smart-citizen) mod, configured as described below — StarHaulerTracker's contract title parsing depends on it
+
+### Smart Citizen configuration
+
+Star Citizen's own hauling mission titles don't include the pickup/drop-off route, so StarHaulerTracker can't read it from a stock `Game.log`. The [Smart Citizen](https://github.com/Osiris-DevWorks/smart-citizen) mod rewrites mission titles in-game (and therefore in `Game.log`) to include that route — the parser is built to match its output. Without it, or with different settings, contracts may show as "(untitled contract)" or be missing rank/size/route.
+
+In Smart Citizen's settings, under **Mission Titles → Hauling Missions**, set:
+
+| Setting | Value |
+| --- | --- |
+| Add route to hauling mission titles | On |
+| Placement | After title |
+| Route arrow | Arrow (`->`) |
+| Title separator | Dash (`-`) |
+| Rank separator | Dash (`-`) |
+| Location detail | Full address |
+
+Everything else (standardizing names, shortening titles/cargo sizes, tags) is cosmetic and doesn't affect parsing — leave those as you prefer. Expected preview format: `Master - Direct M - Area18, Crusader -> Lorville, Hurston [50 REP]`.
 
 ## Getting started
 

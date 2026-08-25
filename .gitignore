@@ -12,3 +12,6 @@ starhaulertracker/data/
 # Editor/OS cruft
 .vscode/
 Thumbs.db
+
+# Source spreadsheet for ships.json -- not needed by the app itself
+Ships.xlsx

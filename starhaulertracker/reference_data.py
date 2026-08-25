@@ -11,8 +11,8 @@ change on disk.
   resolve the free-text cargo name Game.log gives us to a stable id for
   future export to other tools. Never guessed -- only an exact
   (case-insensitive) name match is recorded.
-- ships.json: ship name/cargo capacity pairs (player-supplied), used by the
-  top-bar cargo capacity indicator.
+- ships.json: ship name/cargo capacity/price/manufacturer (player-supplied),
+  used by the top-bar cargo capacity indicator and the Ships affordability page.
 """
 
 import json
@@ -71,15 +71,25 @@ def resolve_cargo_type_id(name):
 
 
 def get_ships():
-    """[{"name":..., "cargoCapacity":...}, ...] sorted by name."""
+    """[{"name":..., "cargoCapacity":..., "price":..., "manufacturer":...}, ...]
+    sorted by name. Every entry from ships.json is included (fighters and
+    ground vehicles too, cargoCapacity 0) -- callers that only care about
+    haulers (e.g. the top-bar capacity picker) filter client-side. "price" is
+    the cheapest in-game aUEC price seen across sale locations, or null for
+    ships not currently purchasable in-game (pledge/concept only)."""
     return _load_json_cached(
         _SHIPS_PATH,
         "ships",
         lambda entries: sorted(
             (
-                {"name": e["name"], "cargoCapacity": e.get("cargoCapacity")}
+                {
+                    "name": e["name"],
+                    "cargoCapacity": e.get("cargoCapacity") or 0,
+                    "price": e.get("price"),
+                    "manufacturer": e.get("manufacturer"),
+                }
                 for e in entries
-                if e.get("name") and e.get("cargoCapacity") is not None
+                if e.get("name")
             ),
             key=lambda s: s["name"],
         ),

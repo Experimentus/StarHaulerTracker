@@ -98,7 +98,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 60px; }
 .stat-value { display: block; font-size: 20px; font-weight: 600; color: var(--accent); }
 .stat-label { display: block; font-size: 11px; color: var(--text-dim); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
 
-.tabs { display: flex; gap: 6px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+.tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
 .tab-btn {
   background: none; border: none; color: var(--text-dim);
   padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
@@ -106,6 +106,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 60px; }
 }
 .tab-btn:hover { color: var(--text); }
 .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tabs-side-info { margin-left: auto; font-size: 13px; color: var(--amber); font-weight: 600; }
 
 .mission-grid {
   display: grid;
@@ -186,6 +187,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 60px; }
   background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
   color: var(--text); padding: 3px 8px; font-size: 12px; flex: 1; min-width: 140px;
 }
+.pickup-location-input.suggested { border-color: var(--amber); color: var(--amber); }
 .objective-cargo-input {
   background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
   color: var(--text); padding: 3px 8px; font-size: 12px; width: 110px;
@@ -257,6 +259,41 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 60px; }
 .debug-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .debug-table th, .debug-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); }
 .debug-table th { color: var(--text-dim); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+
+.bank-panel { max-width: none; margin-bottom: 18px; }
+.bank-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bank-row label { font-size: 13px; color: var(--text-dim); }
+.bank-row input[type="text"] {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); padding: 8px 10px; font-size: 14px; width: 160px;
+}
+.bank-row .unit { color: var(--text-dim); font-size: 13px; }
+.bank-row .save-confirm { font-size: 13px; }
+
+.ships-stats-bar { grid-template-columns: 1fr 1fr 2fr; }
+.stat-wide .stat-value { font-size: 15px; white-space: normal; line-height: 1.3; }
+
+.ships-table-panel { max-width: none; }
+.ships-toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+.ships-toolbar input[type="text"] {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); padding: 8px 10px; font-size: 13px; flex: 1; min-width: 220px;
+}
+.ships-toolbar .checkbox-row { color: var(--text-dim); font-size: 13px; gap: 6px; }
+
+.ships-table-scroll { overflow-x: auto; }
+.ships-table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+.ships-table th, .ships-table td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.ships-table th {
+  color: var(--text-dim); font-weight: 600; font-size: 11px; text-transform: uppercase;
+  cursor: pointer; user-select: none;
+}
+.ships-table th:hover { color: var(--text); }
+.ships-table th.sort-asc::after { content: ' \25B2'; }
+.ships-table th.sort-desc::after { content: ' \25BC'; }
+.ship-status-affordable { color: var(--green); font-weight: 600; }
+.ship-status-need { color: var(--amber); }
+.ship-status-unknown { color: var(--text-dim); }
 
 @media (max-width: 900px) {
   .stats-bar { grid-template-columns: repeat(3, 1fr); }

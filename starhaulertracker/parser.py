@@ -50,6 +50,24 @@ _NAMED_DELIVERY_RE = re.compile(
     r'ObjectiveId:\s*\[(?P<objective_id>[^\]]+)\]'
 )
 
+# "Contract Complete" carries the real mission_id; the "Awarded X aUEC" line
+# that follows a fraction of a second later never does (always the null
+# UUID) -- callers correlate the two by proximity in time (see app.py). Both
+# confirmed against real Game.log: the null UUID is filtered out here so a
+# caller never receives a fake "match".
+_NULL_MISSION_ID = "00000000-0000-0000-0000-000000000000"
+
+_CONTRACT_COMPLETE_NOTIFICATION_RE = re.compile(
+    r'\[Notice\]\s+<SHUDEvent_OnNotification>\s+Added notification '
+    r'"Contract Complete:.*?"\s+\[\d+\].*?'
+    r'MissionId:\s*\[(?P<mission_id>[0-9a-fA-F-]{36})\]'
+)
+
+_REWARD_AWARDED_RE = re.compile(
+    r'\[Notice\]\s+<SHUDEvent_OnNotification>\s+Added notification '
+    r'"Awarded\s+(?P<amount>\d+)\s+aUEC:'
+)
+
 _OBJECTIVE_COMPLETED_RE = re.compile(
     r"<ObjectiveUpserted>.*?mission_id\s+(?P<mission_id>[0-9a-fA-F-]{36})\s+-\s+"
     r"objective_id\s+(?P<objective_id>\S+)\s+-\s+state\s+MISSION_OBJECTIVE_STATE_COMPLETED"
@@ -65,9 +83,26 @@ _END_MISSION_RE = re.compile(
     r"CompletionType\[(?P<completion_type>\w+)\]"
 )
 
-_TITLE_META_RE = re.compile(
-    r"^(?P<rank>\w+).*?for\s+(?P<size>\S+)\s+Shipment\s*-\s*(?P<route>.+?)(?:\s*\[|$)",
-    re.IGNORECASE,
+# Tried in order; the first to match wins. Confirmed against real Game.log:
+# hauling contract titles come in several structurally different templates
+# ("Direct" is one keyword among a few that changes the shape, not just an
+# extra word slotted into the same pattern), and this app only knows how to
+# read the ones below -- other title styles (bounty, mining, investigation,
+# "Interstellar" pipe-delimited hauling, etc.) intentionally return no
+# rank/size/route rather than force a bad match onto them.
+_TITLE_META_PATTERNS = (
+    # "Member Hauler Needed for M Shipment - Ruin Station -> X"
+    # "Junior Hauler Needed for Direct M Shipment - Ruin Station -> Canard View"
+    re.compile(
+        r"^(?P<rank>\w+).*?for\s+(?:Direct\s+)?(?P<size>\S+)\s+Shipment\s*-\s*(?P<route>.+?)(?:\s*\[|$)",
+        re.IGNORECASE,
+    ),
+    # "Experienced - Direct M - Everus Harbor -> HUR-L2 Faithful Dream Station"
+    # "Senior - M - HUR-L2 Faithful Dream Station -> Baijini Point, Port Tressler"
+    re.compile(
+        r"^(?P<rank>\w+)\s*-\s*(?:Direct\s+)?(?P<size>\S+)\s*-\s*(?P<route>.+?)(?:\s*\[|$)",
+        re.IGNORECASE,
+    ),
 )
 
 _OBJECTIVE_MARKER_RE = re.compile(
@@ -96,10 +131,11 @@ def extract_log_timestamp(line):
 
 
 def _parse_title_meta(title):
-    match = _TITLE_META_RE.search(title)
-    if not match:
-        return None, None, None
-    return match.group("rank"), match.group("size"), clean_text(match.group("route"))
+    for pattern in _TITLE_META_PATTERNS:
+        match = pattern.search(title)
+        if match:
+            return match.group("rank"), match.group("size"), clean_text(match.group("route"))
+    return None, None, None
 
 
 def parse_line(line):
@@ -162,6 +198,25 @@ def parse_line(line):
             "current_scu": None,
             "total_scu": None,
             "destination": clean_text(match.group("destination")),
+            "timestamp": timestamp,
+        }
+
+    match = _CONTRACT_COMPLETE_NOTIFICATION_RE.search(line)
+    if match:
+        mission_id = match.group("mission_id")
+        if mission_id != _NULL_MISSION_ID:
+            return {
+                "type": "contract_complete_notification",
+                "mission_id": mission_id,
+                "timestamp": timestamp,
+            }
+        return None
+
+    match = _REWARD_AWARDED_RE.search(line)
+    if match:
+        return {
+            "type": "reward_awarded",
+            "amount": int(match.group("amount")),
             "timestamp": timestamp,
         }
 

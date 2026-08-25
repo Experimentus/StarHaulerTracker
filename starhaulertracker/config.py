@@ -88,6 +88,7 @@ def default_config():
         "auto_open_browser": True,
         "start_watching_on_launch": True,
         "reference_data_synced_at": None,
+        "bank_balance": None,
     }
 
 

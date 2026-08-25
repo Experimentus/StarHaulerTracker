@@ -38,6 +38,20 @@ def named_delivery_line(cargo, destination, mission_id, objective_id):
     )
 
 
+def contract_complete_notification_line(title, mission_id):
+    return (
+        f'[Notice] <SHUDEvent_OnNotification> Added notification "Contract Complete: {title} : " '
+        f'[60] SomeQueueMetadata MissionId: [{mission_id}], ObjectiveId: [] [Team]'
+    )
+
+
+def reward_awarded_line(amount):
+    return (
+        f'[Notice] <SHUDEvent_OnNotification> Added notification "Awarded {amount} aUEC: " '
+        f'[63] SomeQueueMetadata MissionId: [00000000-0000-0000-0000-000000000000], ObjectiveId: [] [Team]'
+    )
+
+
 def objective_completed_line(mission_id, objective_id):
     return (
         f"<ObjectiveUpserted> junk mission_id {mission_id} - objective_id {objective_id} "
@@ -94,6 +108,50 @@ class ParseContractAcceptedTests(unittest.TestCase):
             'MissionId: [ce0c9b65-d7e7-42bb-b94a-4983c9d04d31]'
         )
         self.assertIsNone(sc_parser.parse_line(line))
+
+    def test_direct_shipment_with_hauler_needed_phrasing(self):
+        # Confirmed against real Game.log: "Direct" contracts insert an extra
+        # word before the size token, which the original single-token regex
+        # couldn't handle at all (rank/size/route all came back None).
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        title = "Junior Hauler Needed for Direct M Shipment - Ruin Station -> Canard View [50-1,000 Rep]"
+        event = sc_parser.parse_line(contract_accepted_line(title, mission_id))
+
+        self.assertEqual(event["rank"], "Junior")
+        self.assertEqual(event["shipment_size"], "M")
+        self.assertEqual(event["route_summary"], "Ruin Station -> Canard View")
+
+    def test_direct_shipment_without_hauler_needed_phrasing(self):
+        # A second, structurally different title template also seen for
+        # "Direct" contracts, with no "Hauler Needed for ... Shipment" phrase
+        # at all -- just "{rank} - Direct {size} - {route}".
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        title = "Experienced - Direct M - Everus Harbor -> HUR-L2 Faithful Dream Station [50-4,000 Rep]"
+        event = sc_parser.parse_line(contract_accepted_line(title, mission_id))
+
+        self.assertEqual(event["rank"], "Experienced")
+        self.assertEqual(event["shipment_size"], "M")
+        self.assertEqual(event["route_summary"], "Everus Harbor -> HUR-L2 Faithful Dream Station")
+
+    def test_rank_dash_size_dash_route_without_direct_keyword(self):
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        title = "Senior - M - HUR-L2 Faithful Dream Station -> Baijini Point, Port Tressler [50-8,000 Rep]"
+        event = sc_parser.parse_line(contract_accepted_line(title, mission_id))
+
+        self.assertEqual(event["rank"], "Senior")
+        self.assertEqual(event["shipment_size"], "M")
+        self.assertEqual(event["route_summary"], "HUR-L2 Faithful Dream Station -> Baijini Point, Port Tressler")
+
+    def test_unrecognized_title_template_returns_no_meta_rather_than_a_bad_guess(self):
+        # Formats this app doesn't know how to read yet (confirmed present in
+        # real Game.log) must come back empty, never a wrong/garbled parse.
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        title = "Rookie | Interstellar Large Haul | from ArcCorp Mining Area 061 [50/100/200 Rep]"
+        event = sc_parser.parse_line(contract_accepted_line(title, mission_id))
+
+        self.assertIsNone(event["rank"])
+        self.assertIsNone(event["shipment_size"])
+        self.assertIsNone(event["route_summary"])
 
 
 class ParseDeliveryObjectiveTests(unittest.TestCase):
@@ -180,6 +238,29 @@ class NamedPickupAndItemDeliveryTests(unittest.TestCase):
         )
         self.assertEqual(event["total_scu"], 172)
         self.assertEqual(event["current_scu"], 0)
+
+
+class RewardDetectionEventsTests(unittest.TestCase):
+    # Confirmed against real Game.log: "Contract Complete" carries the real
+    # mission_id, and "Awarded X aUEC" follows ~0.04-0.6s later but always
+    # with a null-UUID MissionId -- correlation happens in app.py, not here.
+    def test_contract_complete_extracts_mission_id(self):
+        mission_id = "5fb899c6-9c93-46d9-9c40-c09684193bc9"
+        event = sc_parser.parse_line(contract_complete_notification_line("Member Rank - Small Cargo Haul", mission_id))
+
+        self.assertEqual(event["type"], "contract_complete_notification")
+        self.assertEqual(event["mission_id"], mission_id)
+
+    def test_contract_complete_with_null_mission_id_is_ignored(self):
+        line = contract_complete_notification_line("Some Title", "00000000-0000-0000-0000-000000000000")
+        self.assertIsNone(sc_parser.parse_line(line))
+
+    def test_reward_awarded_extracts_amount_with_no_mission_id(self):
+        event = sc_parser.parse_line(reward_awarded_line(101000))
+
+        self.assertEqual(event["type"], "reward_awarded")
+        self.assertEqual(event["amount"], 101000)
+        self.assertNotIn("mission_id", event)
 
 
 class ObjectiveIdNotGloballyUniqueTests(unittest.TestCase):

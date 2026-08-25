@@ -6,11 +6,14 @@ const template = document.getElementById('mission-card-template');
 const grid = document.getElementById('mission-grid');
 
 function computeContractNumbers() {
-  const all = [
-    ...missionsData.active, ...missionsData.completed, ...missionsData.abandoned, ...missionsData.failed,
-  ];
-  all.sort((a, b) => new Date(a.accepted_at || 0) - new Date(b.accepted_at || 0));
-  contractNumbers = new Map(all.map((m, i) => [m.mission_id, i + 1]));
+  // Numbers only ever apply to currently-active contracts, and are always
+  // recomputed from scratch as 1..N over the current active set (ordered by
+  // acceptance) -- so completing #3 out of 5 compacts the rest down, and the
+  // next accepted contract fills the freed-up slot at the end (becomes 5
+  // again), rather than carrying a stable all-time number.
+  const active = [...missionsData.active];
+  active.sort((a, b) => new Date(a.accepted_at || 0) - new Date(b.accepted_at || 0));
+  contractNumbers = new Map(active.map((m, i) => [m.mission_id, i + 1]));
 }
 
 function fmtNumber(n) {
@@ -57,8 +60,16 @@ function buildCard(mission) {
   const card = node.querySelector('.mission-card');
   card.dataset.missionId = mission.mission_id;
   const contractNumber = contractNumbers.get(mission.mission_id);
-  node.querySelector('.card-title').textContent = contractNumber ? `Contract ${contractNumber}` : 'Contract';
-  node.querySelector('.card-subtitle').textContent = mission.display_title || '(untitled contract)';
+  const subtitleEl = node.querySelector('.card-subtitle');
+  if (contractNumber) {
+    node.querySelector('.card-title').textContent = `Contract ${contractNumber}`;
+    subtitleEl.textContent = mission.display_title || '(untitled contract)';
+  } else {
+    // No longer active -- numbering doesn't apply, so the real title is the
+    // heading instead of a stale/duplicate "Contract N" label.
+    node.querySelector('.card-title').textContent = mission.display_title || '(untitled contract)';
+    subtitleEl.style.display = 'none';
+  }
 
   const badge = node.querySelector('.status-badge');
   badge.textContent = mission.status;
@@ -95,7 +106,7 @@ function buildCard(mission) {
     for (const o of pickups) {
       const li = document.createElement('li');
       li.className = o.status === 'Completed' ? 'done' : 'pending';
-      buildPickupRow(li, o, mission.mission_id);
+      buildPickupRow(li, o, mission);
       pickupList.appendChild(li);
     }
   }
@@ -197,9 +208,21 @@ async function deleteMission(missionId) {
   }
 }
 
-function buildPickupRow(li, objective, missionId) {
+function suggestedPickupLocation(mission) {
+  // Best-effort only: the contract title names pickup station(s), but never
+  // says which named station goes with which pickup objective_id (handoff
+  // doc section 24 -- a mission can have more pickups than named stations).
+  // Only safe to suggest when the title names exactly one station, so this
+  // is never a guess between multiple candidates.
+  if (!mission.source_summary) return null;
+  const names = mission.source_summary.split(',').map(s => s.trim()).filter(Boolean);
+  return names.length === 1 ? names[0] : null;
+}
+
+function buildPickupRow(li, objective, mission) {
   li.innerHTML = '';
   li.classList.toggle('skipped', !!objective.skipped);
+  const missionId = mission.mission_id;
 
   const mainLine = document.createElement('span');
   mainLine.className = 'pickup-main';
@@ -215,7 +238,8 @@ function buildPickupRow(li, objective, missionId) {
     appendUnskipButton(li, missionId, objective.objective_id);
     return;
   }
-  appendEditButton(li, li, objective, missionId, objective.destination ? 'Edit' : 'Set location');
+  const suggestion = objective.destination ? null : suggestedPickupLocation(mission);
+  appendEditButton(li, li, objective, missionId, objective.destination ? 'Edit' : 'Set location', suggestion);
   appendSkipButton(li, missionId, objective.objective_id, 'a bugged Pyro contract where all cargo lands at the last pickup');
 }
 
@@ -247,12 +271,12 @@ function buildDeliveryRow(li, objective, mission) {
   li.appendChild(actions);
 }
 
-function appendEditButton(buttonContainer, targetLi, objective, missionId, label) {
+function appendEditButton(buttonContainer, targetLi, objective, missionId, label, suggestion) {
   const editBtn = document.createElement('button');
   editBtn.type = 'button';
   editBtn.className = 'link-btn objective-edit-btn';
   editBtn.textContent = label;
-  editBtn.addEventListener('click', () => showLocationInput(targetLi, objective, missionId));
+  editBtn.addEventListener('click', () => showLocationInput(targetLi, objective, missionId, suggestion));
   buttonContainer.appendChild(editBtn);
 }
 
@@ -291,7 +315,7 @@ async function setObjectiveSkipped(missionId, objectiveId, skipped) {
   }
 }
 
-function showLocationInput(li, objective, missionId) {
+function showLocationInput(li, objective, missionId, suggestion) {
   li.innerHTML = '';
   const isDropoff = objective.objective_type === 'Dropoff';
 
@@ -300,7 +324,11 @@ function showLocationInput(li, objective, missionId) {
   locationInput.className = 'pickup-location-input';
   locationInput.setAttribute('list', 'known-locations-list');
   locationInput.placeholder = 'Search or type a station name';
-  locationInput.value = objective.destination || '';
+  locationInput.value = objective.destination || suggestion || '';
+  if (!objective.destination && suggestion) {
+    locationInput.title = 'Suggested from the contract title — confirm with Save, or edit it first';
+    locationInput.classList.add('suggested');
+  }
 
   let cargoInput = null;
   let scuInput = null;
@@ -536,6 +564,11 @@ function renderStats(stats) {
   document.getElementById('stat-reward').textContent = fmtNumber(stats.reward_total);
   document.getElementById('stat-avg').textContent =
     stats.average_reward_per_scu != null ? fmtNumber(Math.round(stats.average_reward_per_scu)) : '—';
+
+  const activeRewardEl = document.getElementById('active-reward-total');
+  activeRewardEl.textContent = stats.active_reward_total
+    ? `Active contracts reward: ${fmtNumber(stats.active_reward_total)} aUEC`
+    : '';
 }
 
 function setStatus(status) {

@@ -128,8 +128,13 @@ class LogWatcher(threading.Thread):
             "mission_abandoned",
             "mission_failed",
             "objective_marker",
+            "contract_complete_notification",
         ):
             return (etype, event["mission_id"], event.get("objective_id"))
+        # "reward_awarded" is deliberately never deduped -- the same aUEC
+        # amount can legitimately repeat across different missions (e.g. two
+        # separate 101000 aUEC payouts), so content-based dedup would drop a
+        # real second event.
         return None
 
     def _set_status(self, status):

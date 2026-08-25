@@ -2,466 +2,1352 @@
     {
         "id": 1,
         "name": "100i",
-        "cargoCapacity": 2
+        "cargoCapacity": 2,
+        "price": 1089270,
+        "manufacturer": "Origin"
     },
     {
         "id": 2,
         "name": "125a",
-        "cargoCapacity": 2
+        "cargoCapacity": 2,
+        "price": 1508220,
+        "manufacturer": "Origin"
     },
     {
         "id": 3,
         "name": "135c",
-        "cargoCapacity": 6
+        "cargoCapacity": 6,
+        "price": 1490580,
+        "manufacturer": "Origin"
     },
     {
         "id": 4,
         "name": "300i",
-        "cargoCapacity": 8
+        "cargoCapacity": 8,
+        "price": 1375920,
+        "manufacturer": "Origin"
     },
     {
         "id": 5,
         "name": "315p",
-        "cargoCapacity": 12
+        "cargoCapacity": 12,
+        "price": 1490580,
+        "manufacturer": "Origin"
     },
     {
         "id": 6,
         "name": "325a",
-        "cargoCapacity": 4
+        "cargoCapacity": 4,
+        "price": 1852200,
+        "manufacturer": "Origin"
     },
     {
         "id": 7,
         "name": "350r",
-        "cargoCapacity": 4
+        "cargoCapacity": 4,
+        "price": 3748500,
+        "manufacturer": "Origin"
     },
     {
         "id": 8,
         "name": "400i",
-        "cargoCapacity": 42
+        "cargoCapacity": 42,
+        "price": 8398063,
+        "manufacturer": "Origin"
     },
     {
         "id": 9,
         "name": "600i",
-        "cargoCapacity": 44
+        "cargoCapacity": 44,
+        "price": 27231750,
+        "manufacturer": "Origin"
     },
     {
         "id": 10,
         "name": "600i Touring",
-        "cargoCapacity": 20
+        "cargoCapacity": 20,
+        "price": 24938550,
+        "manufacturer": "Origin"
     },
     {
         "id": 11,
-        "name": "890 Jump",
-        "cargoCapacity": 388
+        "name": "85X",
+        "cargoCapacity": 0,
+        "price": 544635,
+        "manufacturer": "Origin"
     },
     {
         "id": 12,
-        "name": "A2 Starlifter",
-        "cargoCapacity": 216
+        "name": "890 Jump",
+        "cargoCapacity": 388,
+        "price": 62088392,
+        "manufacturer": "Origin"
     },
     {
         "id": 13,
-        "name": "Apollo Medivac",
-        "cargoCapacity": 32
+        "name": "A1 Spirit",
+        "cargoCapacity": 0,
+        "price": 4961250,
+        "manufacturer": "Crusader"
     },
     {
         "id": 14,
-        "name": "Apollo Triage",
-        "cargoCapacity": 32
+        "name": "A2 Starlifter",
+        "cargoCapacity": 216,
+        "price": 37800200,
+        "manufacturer": "Crusader"
     },
     {
         "id": 15,
-        "name": "Asgard",
-        "cargoCapacity": 180
+        "name": "ATLS",
+        "cargoCapacity": 0,
+        "price": 756,
+        "manufacturer": "Argo"
     },
     {
         "id": 16,
-        "name": "Aurora CL",
-        "cargoCapacity": 6
+        "name": "ATLS GEO",
+        "cargoCapacity": 0,
+        "price": 9072,
+        "manufacturer": "Argo"
     },
     {
         "id": 17,
-        "name": "Aurora ES",
-        "cargoCapacity": 3
+        "name": "Apollo Medivac",
+        "cargoCapacity": 32,
+        "price": 8295210,
+        "manufacturer": "RSI"
     },
     {
         "id": 18,
-        "name": "Aurora ES Mk I",
-        "cargoCapacity": 3
+        "name": "Apollo Triage",
+        "cargoCapacity": 32,
+        "price": 7541100,
+        "manufacturer": "RSI"
     },
     {
         "id": 19,
-        "name": "Aurora LN Mk I",
-        "cargoCapacity": 3
+        "name": "Arrow",
+        "cargoCapacity": 0,
+        "price": 1984500,
+        "manufacturer": "Anvil"
     },
     {
         "id": 20,
-        "name": "Aurora LX Mk I",
-        "cargoCapacity": 3
+        "name": "Asgard",
+        "cargoCapacity": 180,
+        "price": 17860500,
+        "manufacturer": "Anvil"
     },
     {
         "id": 21,
-        "name": "Aurora MR Mk I",
-        "cargoCapacity": 3
+        "name": "Aurora CL",
+        "cargoCapacity": 6,
+        "price": 96957,
+        "manufacturer": "RSI"
     },
     {
         "id": 22,
-        "name": "Avenger Titan",
-        "cargoCapacity": 8
+        "name": "Aurora ES",
+        "cargoCapacity": 3,
+        "price": 40219,
+        "manufacturer": "RSI"
     },
     {
         "id": 23,
-        "name": "Avenger Titan Renegade",
-        "cargoCapacity": 8
+        "name": "Aurora ES Mk I",
+        "cargoCapacity": 3,
+        "price": 402192,
+        "manufacturer": "RSI"
     },
     {
         "id": 24,
-        "name": "C1 Spirit",
-        "cargoCapacity": 64
+        "name": "Aurora LN Mk I",
+        "cargoCapacity": 3,
+        "price": 86184,
+        "manufacturer": "RSI"
     },
     {
         "id": 25,
-        "name": "C2 Starlifter",
-        "cargoCapacity": 696
+        "name": "Aurora LX Mk I",
+        "cargoCapacity": 3,
+        "price": 653562,
+        "manufacturer": "RSI"
     },
     {
         "id": 26,
-        "name": "Carrack",
-        "cargoCapacity": 456
+        "name": "Aurora MR Mk I",
+        "cargoCapacity": 3,
+        "price": 64638,
+        "manufacturer": "RSI"
     },
     {
         "id": 27,
-        "name": "Caterpillar",
-        "cargoCapacity": 576
+        "name": "Avenger Stalker",
+        "cargoCapacity": 0,
+        "price": 1508220,
+        "manufacturer": "Aegis"
     },
     {
         "id": 28,
-        "name": "Clipper",
-        "cargoCapacity": 12
+        "name": "Avenger Titan",
+        "cargoCapacity": 8,
+        "price": 1290366,
+        "manufacturer": "Aegis"
     },
     {
         "id": 29,
-        "name": "Constellation Andromeda",
-        "cargoCapacity": 96
+        "name": "Avenger Titan Renegade",
+        "cargoCapacity": 8,
+        "price": 1759590,
+        "manufacturer": "Aegis"
     },
     {
         "id": 30,
-        "name": "Constellation Aquila",
-        "cargoCapacity": 96
+        "name": "Avenger Warlock",
+        "cargoCapacity": 0,
+        "price": 2136654,
+        "manufacturer": "Aegis"
     },
     {
         "id": 31,
-        "name": "Constellation Phoenix",
-        "cargoCapacity": 80
+        "name": "Ballista",
+        "cargoCapacity": 0,
+        "price": 1407672,
+        "manufacturer": "Anvil"
     },
     {
         "id": 32,
-        "name": "Constellation Taurus",
-        "cargoCapacity": 174
+        "name": "Blade",
+        "cargoCapacity": 0,
+        "price": 7796250,
+        "manufacturer": "Vanduul Clans"
     },
     {
         "id": 33,
-        "name": "Corsair",
-        "cargoCapacity": 72
+        "name": "Buccaneer",
+        "cargoCapacity": 0,
+        "price": 1580040,
+        "manufacturer": "Drake"
     },
     {
         "id": 34,
-        "name": "Cutlass Black",
-        "cargoCapacity": 46
+        "name": "C1 Spirit",
+        "cargoCapacity": 64,
+        "price": 3118500,
+        "manufacturer": "Crusader"
     },
     {
         "id": 35,
-        "name": "Cutlass Blue",
-        "cargoCapacity": 12
+        "name": "C2 Starlifter",
+        "cargoCapacity": 696,
+        "price": 18900000,
+        "manufacturer": "Crusader"
     },
     {
         "id": 36,
-        "name": "Cutlass Red",
-        "cargoCapacity": 12
+        "name": "CSV-SM",
+        "cargoCapacity": 0,
+        "price": 3591,
+        "manufacturer": "Argo"
     },
     {
         "id": 37,
-        "name": "Cutter",
-        "cargoCapacity": 4
+        "name": "CVS-SM",
+        "cargoCapacity": 0,
+        "price": 387,
+        "manufacturer": "Argo"
     },
     {
         "id": 38,
-        "name": "Cutter Rambler",
-        "cargoCapacity": 2
+        "name": "Carrack",
+        "cargoCapacity": 456,
+        "price": 34398000,
+        "manufacturer": "Anvil"
     },
     {
         "id": 39,
-        "name": "Cutter Scout",
-        "cargoCapacity": 2
+        "name": "Caterpillar",
+        "cargoCapacity": 576,
+        "price": 11850300,
+        "manufacturer": "Drake"
     },
     {
         "id": 40,
-        "name": "Fortune",
-        "cargoCapacity": 16
+        "name": "Centurion",
+        "cargoCapacity": 0,
+        "price": 1106028,
+        "manufacturer": "Anvil"
     },
     {
         "id": 41,
-        "name": "Fortune Teach's Special",
-        "cargoCapacity": 16
+        "name": "Clipper",
+        "cargoCapacity": 12,
+        "price": 3619728,
+        "manufacturer": "Drake"
     },
     {
         "id": 42,
-        "name": "Freelancer",
-        "cargoCapacity": 66
+        "name": "Constellation Andromeda",
+        "cargoCapacity": 96,
+        "price": 9652608,
+        "manufacturer": "RSI"
     },
     {
         "id": 43,
-        "name": "Freelancer DUR",
-        "cargoCapacity": 36
+        "name": "Constellation Aquila",
+        "cargoCapacity": 96,
+        "price": 11577384,
+        "manufacturer": "RSI"
     },
     {
         "id": 44,
-        "name": "Freelancer MAX",
-        "cargoCapacity": 120
+        "name": "Constellation Phoenix",
+        "cargoCapacity": 80,
+        "price": 14076720,
+        "manufacturer": "RSI"
     },
     {
         "id": 45,
-        "name": "Freelancer MIS",
-        "cargoCapacity": 36
+        "name": "Constellation Taurus",
+        "cargoCapacity": 174,
+        "price": 7641648,
+        "manufacturer": "RSI"
     },
     {
         "id": 46,
-        "name": "Golem",
-        "cargoCapacity": 32
+        "name": "Corsair",
+        "cargoCapacity": 72,
+        "price": 6224400,
+        "manufacturer": "Drake"
     },
     {
         "id": 47,
-        "name": "Golem Teach's Special",
-        "cargoCapacity": 64
+        "name": "Cutlass Black",
+        "cargoCapacity": 46,
+        "price": 2010960,
+        "manufacturer": "Drake"
     },
     {
         "id": 48,
-        "name": "Hammerhead",
-        "cargoCapacity": 64
+        "name": "Cutlass Blue",
+        "cargoCapacity": 12,
+        "price": 3519180,
+        "manufacturer": "Drake"
     },
     {
         "id": 49,
-        "name": "Hermes",
-        "cargoCapacity": 288
+        "name": "Cutlass Red",
+        "cargoCapacity": 12,
+        "price": 2714796,
+        "manufacturer": "Drake"
     },
     {
         "id": 50,
-        "name": "Hull A",
-        "cargoCapacity": 64
+        "name": "Cutlass Steel",
+        "cargoCapacity": 0,
+        "price": 3797483,
+        "manufacturer": "Drake"
     },
     {
         "id": 51,
-        "name": "Hull B",
-        "cargoCapacity": 512
+        "name": "Cutter",
+        "cargoCapacity": 4,
+        "price": 63504,
+        "manufacturer": "Drake"
     },
     {
         "id": 52,
-        "name": "Hull C",
-        "cargoCapacity": 4608
+        "name": "Cutter Rambler",
+        "cargoCapacity": 2,
+        "price": 703836,
+        "manufacturer": "Drake"
     },
     {
         "id": 53,
-        "name": "Hull D",
-        "cargoCapacity": 6912
+        "name": "Cutter Scout",
+        "cargoCapacity": 2,
+        "price": 67032,
+        "manufacturer": "Drake"
     },
     {
         "id": 54,
-        "name": "Hull E",
-        "cargoCapacity": 12288
+        "name": "Cyclone",
+        "cargoCapacity": 0,
+        "price": 10395,
+        "manufacturer": "Tumbril"
     },
     {
         "id": 55,
-        "name": "Idris-M",
-        "cargoCapacity": 1326
+        "name": "Cyclone AA",
+        "cargoCapacity": 0,
+        "price": 14364,
+        "manufacturer": "Tumbril"
     },
     {
         "id": 56,
-        "name": "Idris-P",
-        "cargoCapacity": 1374
+        "name": "Cyclone MT",
+        "cargoCapacity": 0,
+        "price": 134663,
+        "manufacturer": "Tumbril"
     },
     {
         "id": 57,
-        "name": "Intrepid",
-        "cargoCapacity": 8
+        "name": "Cyclone RC",
+        "cargoCapacity": 0,
+        "price": 116708,
+        "manufacturer": "Tumbril"
     },
     {
         "id": 58,
-        "name": "Ironclad",
-        "cargoCapacity": 2200
+        "name": "Cyclone RN",
+        "cargoCapacity": 0,
+        "price": 116708,
+        "manufacturer": "Tumbril"
     },
     {
         "id": 59,
-        "name": "Ironclad Assault",
-        "cargoCapacity": 1440
+        "name": "Cyclone TR",
+        "cargoCapacity": 0,
+        "price": 116708,
+        "manufacturer": "Tumbril"
     },
     {
         "id": 60,
-        "name": "M2 Starlifter",
-        "cargoCapacity": 522
+        "name": "Defender",
+        "cargoCapacity": 0,
+        "price": 6237000,
+        "manufacturer": "Banu Souli"
     },
     {
         "id": 61,
-        "name": "M80",
-        "cargoCapacity": 2
+        "name": "Dragonfly",
+        "cargoCapacity": 0,
+        "price": 34272,
+        "manufacturer": "Drake"
     },
     {
         "id": 62,
-        "name": "MPUV Cargo",
-        "cargoCapacity": 2
+        "name": "Eclipse",
+        "cargoCapacity": 0,
+        "price": 7541100,
+        "manufacturer": "Aegis"
     },
     {
         "id": 63,
-        "name": "Mercury Star Runner",
-        "cargoCapacity": 144
+        "name": "Fortune",
+        "cargoCapacity": 16,
+        "price": 1795500,
+        "manufacturer": "Musashi"
     },
     {
         "id": 64,
-        "name": "Mole",
-        "cargoCapacity": 96
+        "name": "Fortune Teach's Special",
+        "cargoCapacity": 16,
+        "price": 1984500,
+        "manufacturer": "Musashi"
     },
     {
         "id": 65,
-        "name": "Mole Teach's Special",
-        "cargoCapacity": 96
+        "name": "Freelancer",
+        "cargoCapacity": 66,
+        "price": 2962575,
+        "manufacturer": "Musashi"
     },
     {
         "id": 66,
-        "name": "Mustang Alpha",
-        "cargoCapacity": 4
+        "name": "Freelancer DUR",
+        "cargoCapacity": 36,
+        "price": 3151103,
+        "manufacturer": "Musashi"
     },
     {
         "id": 67,
-        "name": "Mustang Beta",
-        "cargoCapacity": 4
+        "name": "Freelancer MAX",
+        "cargoCapacity": 120,
+        "price": 4039875,
+        "manufacturer": "Musashi"
     },
     {
         "id": 68,
-        "name": "Mustang Delta",
-        "cargoCapacity": 4
+        "name": "Freelancer MIS",
+        "cargoCapacity": 36,
+        "price": 4713188,
+        "manufacturer": "Musashi"
     },
     {
         "id": 69,
-        "name": "Mustang Gamma",
-        "cargoCapacity": 4
+        "name": "Fury",
+        "cargoCapacity": 0,
+        "price": 691268,
+        "manufacturer": "Mirai"
     },
     {
         "id": 70,
-        "name": "Nomad",
-        "cargoCapacity": 24
+        "name": "Fury LX",
+        "cargoCapacity": 0,
+        "price": 824670,
+        "manufacturer": "Mirai"
     },
     {
         "id": 71,
-        "name": "Nomad Teach's Special",
-        "cargoCapacity": 24
+        "name": "Fury Mx",
+        "cargoCapacity": 0,
+        "price": 691268,
+        "manufacturer": "Mirai"
     },
     {
         "id": 72,
-        "name": "Paladin",
-        "cargoCapacity": 4
+        "name": "Gladiator",
+        "cargoCapacity": 0,
+        "price": 4365900,
+        "manufacturer": "Anvil"
     },
     {
         "id": 73,
-        "name": "Perseus",
-        "cargoCapacity": 96
+        "name": "Gladius",
+        "cargoCapacity": 0,
+        "price": 2262330,
+        "manufacturer": "Aegis"
     },
     {
         "id": 74,
-        "name": "Polaris",
-        "cargoCapacity": 576
+        "name": "Gladius Valiant",
+        "cargoCapacity": 0,
+        "price": 2276070,
+        "manufacturer": "Aegis"
     },
     {
         "id": 75,
-        "name": "Prospector",
-        "cargoCapacity": 32
+        "name": "Golem",
+        "cargoCapacity": 32,
+        "price": 1005480,
+        "manufacturer": "Drake"
     },
     {
         "id": 76,
-        "name": "Prowler Utility",
-        "cargoCapacity": 32
+        "name": "Golem Teach's Special",
+        "cargoCapacity": 64,
+        "price": 1111320,
+        "manufacturer": "Drake"
     },
     {
         "id": 77,
-        "name": "Raft",
-        "cargoCapacity": 192
+        "name": "Greycat MTC",
+        "cargoCapacity": 0,
+        "price": 756,
+        "manufacturer": "Greycat"
     },
     {
         "id": 78,
-        "name": "Reclaimer",
-        "cargoCapacity": 420
+        "name": "Greycat PTV",
+        "cargoCapacity": 0,
+        "price": 2835,
+        "manufacturer": "Greycat"
     },
     {
         "id": 79,
-        "name": "Reclaimer Teach's Special",
-        "cargoCapacity": 420
+        "name": "Greycat ROC",
+        "cargoCapacity": 0,
+        "price": 10395,
+        "manufacturer": "Greycat"
     },
     {
         "id": 80,
-        "name": "Redeemer",
-        "cargoCapacity": 2
+        "name": "Greycat ROC-DS",
+        "cargoCapacity": 0,
+        "price": 14175,
+        "manufacturer": "Greycat"
     },
     {
         "id": 81,
-        "name": "Reliant Kore",
-        "cargoCapacity": 6
+        "name": "Greycat STV",
+        "cargoCapacity": 0,
+        "price": 756,
+        "manufacturer": "Greycat"
     },
     {
         "id": 82,
-        "name": "SRV",
-        "cargoCapacity": 12
+        "name": "Guardian",
+        "cargoCapacity": 0,
+        "price": 6615000,
+        "manufacturer": "Mirai"
     },
     {
         "id": 83,
-        "name": "Shiv",
-        "cargoCapacity": 32
+        "name": "Guardian MX",
+        "cargoCapacity": 0,
+        "price": 7038360,
+        "manufacturer": "Mirai"
     },
     {
         "id": 84,
-        "name": "Starfarer",
-        "cargoCapacity": 291
+        "name": "Hammerhead",
+        "cargoCapacity": 64,
+        "price": 34466568,
+        "manufacturer": "Aegis"
     },
     {
         "id": 85,
-        "name": "Starfarer Gemini",
-        "cargoCapacity": 291
+        "name": "Hawk",
+        "cargoCapacity": 0,
+        "price": 2646000,
+        "manufacturer": "Anvil"
     },
     {
         "id": 86,
-        "name": "Starfarer Teach's Special",
-        "cargoCapacity": 96
+        "name": "Herald",
+        "cargoCapacity": 0,
+        "price": 1220940,
+        "manufacturer": "Drake"
     },
     {
         "id": 87,
-        "name": "Starlancer MAX",
-        "cargoCapacity": 224
+        "name": "Hermes",
+        "cargoCapacity": 288,
+        "price": 7110180,
+        "manufacturer": "RSI"
     },
     {
         "id": 88,
-        "name": "Starlancer TAC",
-        "cargoCapacity": 96
+        "name": "Hornet F7C Mk I",
+        "cargoCapacity": 0,
+        "price": 2910600,
+        "manufacturer": "Anvil"
     },
     {
         "id": 89,
-        "name": "Valkyrie",
-        "cargoCapacity": 90
+        "name": "Hornet F7C Mk II",
+        "cargoCapacity": 0,
+        "price": 4650345,
+        "manufacturer": "Anvil"
     },
     {
         "id": 90,
-        "name": "Vulture",
-        "cargoCapacity": 12
+        "name": "Hornet F7C-R Tracker Mk II",
+        "cargoCapacity": 0,
+        "price": 4882858,
+        "manufacturer": "Anvil"
     },
     {
         "id": 91,
-        "name": "Vulture Teach's Special",
-        "cargoCapacity": 12
+        "name": "Hornet F7C-S Ghost Mk I",
+        "cargoCapacity": 0,
+        "price": 3307500,
+        "manufacturer": "Anvil"
     },
     {
         "id": 92,
-        "name": "Zeus Mk II CL",
-        "cargoCapacity": 128
+        "name": "Hornet F7C-S Ghost Mk II",
+        "cargoCapacity": 0,
+        "price": 5116370,
+        "manufacturer": "Anvil"
     },
     {
         "id": 93,
+        "name": "Hornet Tracker F7C-R Mk I",
+        "cargoCapacity": 0,
+        "price": 3210480,
+        "manufacturer": "Anvil"
+    },
+    {
+        "id": 94,
+        "name": "Hornet Wildfire F7C Mk I",
+        "cargoCapacity": 0,
+        "price": 4630500,
+        "manufacturer": "Anvil"
+    },
+    {
+        "id": 95,
+        "name": "Hoverquad",
+        "cargoCapacity": 0,
+        "price": 53865,
+        "manufacturer": "Consolidated Outland"
+    },
+    {
+        "id": 96,
+        "name": "Hull A",
+        "cargoCapacity": 64,
+        "price": 1615950,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 97,
+        "name": "Hull B",
+        "cargoCapacity": 512,
+        "price": null,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 98,
+        "name": "Hull C",
+        "cargoCapacity": 4608,
+        "price": 15710625,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 99,
+        "name": "Hull D",
+        "cargoCapacity": 6912,
+        "price": null,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 100,
+        "name": "Hull E",
+        "cargoCapacity": 12288,
+        "price": null,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 101,
+        "name": "Hurricane",
+        "cargoCapacity": 0,
+        "price": 5556600,
+        "manufacturer": "Anvil"
+    },
+    {
+        "id": 102,
+        "name": "Intrepid",
+        "cargoCapacity": 8,
+        "price": 1173060,
+        "manufacturer": "Crusader"
+    },
+    {
+        "id": 103,
+        "name": "Ironclad",
+        "cargoCapacity": 2200,
+        "price": null,
+        "manufacturer": "Drake"
+    },
+    {
+        "id": 104,
+        "name": "Ironclad Assault",
+        "cargoCapacity": 1440,
+        "price": null,
+        "manufacturer": "Drake"
+    },
+    {
+        "id": 105,
+        "name": "Khartu-al",
+        "cargoCapacity": 0,
+        "price": 7229250,
+        "manufacturer": "Aopoa"
+    },
+    {
+        "id": 106,
+        "name": "L-21 Wolf",
+        "cargoCapacity": 0,
+        "price": 2381400,
+        "manufacturer": "Kruger"
+    },
+    {
+        "id": 107,
+        "name": "Lynx",
+        "cargoCapacity": 0,
+        "price": 129276,
+        "manufacturer": "RSI"
+    },
+    {
+        "id": 108,
+        "name": "M2 Starlifter",
+        "cargoCapacity": 522,
+        "price": 28009800,
+        "manufacturer": "Crusader"
+    },
+    {
+        "id": 109,
+        "name": "M50",
+        "cargoCapacity": 0,
+        "price": 1424430,
+        "manufacturer": "Origin"
+    },
+    {
+        "id": 110,
+        "name": "M80",
+        "cargoCapacity": 2,
+        "price": null,
+        "manufacturer": "Origin"
+    },
+    {
+        "id": 111,
+        "name": "MDC",
+        "cargoCapacity": 0,
+        "price": 127575,
+        "manufacturer": "Greycat"
+    },
+    {
+        "id": 112,
+        "name": "MPUV Cargo",
+        "cargoCapacity": 2,
+        "price": 314213,
+        "manufacturer": "Argo"
+    },
+    {
+        "id": 113,
+        "name": "MPUV Personnel",
+        "cargoCapacity": 0,
+        "price": 3591,
+        "manufacturer": "Argo"
+    },
+    {
+        "id": 114,
+        "name": "MPUV Tractor",
+        "cargoCapacity": 0,
+        "price": 4158,
+        "manufacturer": "Argo"
+    },
+    {
+        "id": 115,
+        "name": "Mantis",
+        "cargoCapacity": 0,
+        "price": 3231900,
+        "manufacturer": "RSI"
+    },
+    {
+        "id": 116,
+        "name": "Mercury Star Runner",
+        "cargoCapacity": 144,
+        "price": 12285000,
+        "manufacturer": "Crusader"
+    },
+    {
+        "id": 117,
+        "name": "Meteor",
+        "cargoCapacity": 0,
+        "price": 4309300,
+        "manufacturer": "RSI"
+    },
+    {
+        "id": 118,
+        "name": "Mole",
+        "cargoCapacity": 96,
+        "price": 8483738,
+        "manufacturer": "Argo"
+    },
+    {
+        "id": 119,
+        "name": "Mole Teach's Special",
+        "cargoCapacity": 96,
+        "price": 9376763,
+        "manufacturer": "Argo"
+    },
+    {
+        "id": 120,
+        "name": "Mule",
+        "cargoCapacity": 0,
+        "price": 6804,
+        "manufacturer": "Drake"
+    },
+    {
+        "id": 121,
+        "name": "Mustang Alpha",
+        "cargoCapacity": 4,
+        "price": 6436,
+        "manufacturer": "Consolidated Outland"
+    },
+    {
+        "id": 122,
+        "name": "Mustang Beta",
+        "cargoCapacity": 4,
+        "price": 62244,
+        "manufacturer": "Consolidated Outland"
+    },
+    {
+        "id": 123,
+        "name": "Mustang Delta",
+        "cargoCapacity": 4,
+        "price": 1228500,
+        "manufacturer": "Consolidated Outland"
+    },
+    {
+        "id": 124,
+        "name": "Mustang Gamma",
+        "cargoCapacity": 4,
+        "price": 1178100,
+        "manufacturer": "Consolidated Outland"
+    },
+    {
+        "id": 125,
+        "name": "Nomad",
+        "cargoCapacity": 24,
+        "price": 1436400,
+        "manufacturer": "Consolidated Outland"
+    },
+    {
+        "id": 126,
+        "name": "Nomad Teach's Special",
+        "cargoCapacity": 24,
+        "price": 1587600,
+        "manufacturer": "Consolidated Outland"
+    },
+    {
+        "id": 127,
+        "name": "Nova",
+        "cargoCapacity": 0,
+        "price": 9072,
+        "manufacturer": "Tumbril"
+    },
+    {
+        "id": 128,
+        "name": "Nox",
+        "cargoCapacity": 0,
+        "price": 722925,
+        "manufacturer": "Aopoa"
+    },
+    {
+        "id": 129,
+        "name": "P-52 Merlin",
+        "cargoCapacity": 0,
+        "price": 283500,
+        "manufacturer": "Kruger"
+    },
+    {
+        "id": 130,
+        "name": "P72 Archimedes",
+        "cargoCapacity": 0,
+        "price": 449820,
+        "manufacturer": "Kruger"
+    },
+    {
+        "id": 131,
+        "name": "Paladin",
+        "cargoCapacity": 4,
+        "price": 15876000,
+        "manufacturer": "Anvil"
+    },
+    {
+        "id": 132,
+        "name": "Perseus",
+        "cargoCapacity": 96,
+        "price": 39690000,
+        "manufacturer": "RSI"
+    },
+    {
+        "id": 133,
+        "name": "Pisces C8",
+        "cargoCapacity": 0,
+        "price": 745290,
+        "manufacturer": "Anvil"
+    },
+    {
+        "id": 134,
+        "name": "Pisces Expedition C8X",
+        "cargoCapacity": 0,
+        "price": 515970,
+        "manufacturer": "Anvil"
+    },
+    {
+        "id": 135,
+        "name": "Pisces Rescue C8R",
+        "cargoCapacity": 0,
+        "price": 555660,
+        "manufacturer": "Anvil"
+    },
+    {
+        "id": 136,
+        "name": "Prospector",
+        "cargoCapacity": 32,
+        "price": 2783025,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 137,
+        "name": "Prowler",
+        "cargoCapacity": 0,
+        "price": 18711000,
+        "manufacturer": "Esperia"
+    },
+    {
+        "id": 138,
+        "name": "Prowler Utility",
+        "cargoCapacity": 32,
+        "price": 16839000,
+        "manufacturer": "Esperia"
+    },
+    {
+        "id": 139,
+        "name": "Pulse",
+        "cargoCapacity": 0,
+        "price": 175959,
+        "manufacturer": "Mirai"
+    },
+    {
+        "id": 140,
+        "name": "Pulse LX",
+        "cargoCapacity": 0,
+        "price": 201096,
+        "manufacturer": "Mirai"
+    },
+    {
+        "id": 141,
+        "name": "Raft",
+        "cargoCapacity": 192,
+        "price": 3366563,
+        "manufacturer": "Argo"
+    },
+    {
+        "id": 142,
+        "name": "Razor",
+        "cargoCapacity": 0,
+        "price": 1770363,
+        "manufacturer": "Mirai"
+    },
+    {
+        "id": 143,
+        "name": "Razor EX",
+        "cargoCapacity": 0,
+        "price": 1669815,
+        "manufacturer": "Mirai"
+    },
+    {
+        "id": 144,
+        "name": "Razor LX",
+        "cargoCapacity": 0,
+        "price": 1831410,
+        "manufacturer": "Mirai"
+    },
+    {
+        "id": 145,
+        "name": "Reclaimer",
+        "cargoCapacity": 420,
+        "price": 3016400,
+        "manufacturer": "Aegis"
+    },
+    {
+        "id": 146,
+        "name": "Reclaimer Teach's Special",
+        "cargoCapacity": 420,
+        "price": 33339600,
+        "manufacturer": "Aegis"
+    },
+    {
+        "id": 147,
+        "name": "Redeemer",
+        "cargoCapacity": 2,
+        "price": 9803430,
+        "manufacturer": "Aegis"
+    },
+    {
+        "id": 148,
+        "name": "Reliant Kore",
+        "cargoCapacity": 6,
+        "price": 1633905,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 149,
+        "name": "Reliant Mako",
+        "cargoCapacity": 0,
+        "price": 2388015,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 150,
+        "name": "Reliant Sen",
+        "cargoCapacity": 0,
+        "price": 2136645,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 151,
+        "name": "Reliant Tana",
+        "cargoCapacity": 0,
+        "price": 1885275,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 152,
+        "name": "Retaliator",
+        "cargoCapacity": 0,
+        "price": 7541100,
+        "manufacturer": "Aegis"
+    },
+    {
+        "id": 153,
+        "name": "SRV",
+        "cargoCapacity": 12,
+        "price": 3770550,
+        "manufacturer": "Argo"
+    },
+    {
+        "id": 154,
+        "name": "Sabre",
+        "cargoCapacity": 0,
+        "price": 4273290,
+        "manufacturer": "Aegis"
+    },
+    {
+        "id": 155,
+        "name": "Sabre Comet",
+        "cargoCapacity": 0,
+        "price": 4650345,
+        "manufacturer": "Aegis"
+    },
+    {
+        "id": 156,
+        "name": "Sabre Firebird",
+        "cargoCapacity": 0,
+        "price": 5580414,
+        "manufacturer": "Aegis"
+    },
+    {
+        "id": 157,
+        "name": "Sabre Peregrine",
+        "cargoCapacity": 0,
+        "price": 3845961,
+        "manufacturer": "Aegis"
+    },
+    {
+        "id": 158,
+        "name": "Salvation",
+        "cargoCapacity": 0,
+        "price": 1185030,
+        "manufacturer": "RSI"
+    },
+    {
+        "id": 159,
+        "name": "San'tok.yai",
+        "cargoCapacity": 0,
+        "price": 9355500,
+        "manufacturer": "Aopoa"
+    },
+    {
+        "id": 160,
+        "name": "Scorpius",
+        "cargoCapacity": 0,
+        "price": 5171040,
+        "manufacturer": "RSI"
+    },
+    {
+        "id": 161,
+        "name": "Scorpius Antares",
+        "cargoCapacity": 0,
+        "price": 4955580,
+        "manufacturer": "RSI"
+    },
+    {
+        "id": 162,
+        "name": "Shiv",
+        "cargoCapacity": 32,
+        "price": 5556600,
+        "manufacturer": "Grey's Market"
+    },
+    {
+        "id": 163,
+        "name": "Spartan",
+        "cargoCapacity": 0,
+        "price": 804384,
+        "manufacturer": "Anvil"
+    },
+    {
+        "id": 164,
+        "name": "Star Fighter Inferno",
+        "cargoCapacity": 0,
+        "price": 4725000,
+        "manufacturer": "Crusader"
+    },
+    {
+        "id": 165,
+        "name": "Star Fighter Ion",
+        "cargoCapacity": 0,
+        "price": 4725000,
+        "manufacturer": "Crusader"
+    },
+    {
+        "id": 166,
+        "name": "Starfarer",
+        "cargoCapacity": 291,
+        "price": 12568500,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 167,
+        "name": "Starfarer Gemini",
+        "cargoCapacity": 291,
+        "price": 14244300,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 168,
+        "name": "Starfarer Teach's Special",
+        "cargoCapacity": 96,
+        "price": 13891500,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 169,
+        "name": "Starlancer MAX",
+        "cargoCapacity": 224,
+        "price": 8379000,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 170,
+        "name": "Starlancer TAC",
+        "cargoCapacity": 96,
+        "price": 13381200,
+        "manufacturer": "Musashi"
+    },
+    {
+        "id": 171,
+        "name": "Stinger",
+        "cargoCapacity": 0,
+        "price": 8930250,
+        "manufacturer": "Vanduul Clans"
+    },
+    {
+        "id": 172,
+        "name": "Storm",
+        "cargoCapacity": 0,
+        "price": 43092,
+        "manufacturer": "Tumbril"
+    },
+    {
+        "id": 173,
+        "name": "Storm AA",
+        "cargoCapacity": 0,
+        "price": 452466,
+        "manufacturer": "Tumbril"
+    },
+    {
+        "id": 174,
+        "name": "Super Hornet F7C-M Mk I",
+        "cargoCapacity": 0,
+        "price": 4762800,
+        "manufacturer": "Anvil"
+    },
+    {
+        "id": 175,
+        "name": "Syulen",
+        "cargoCapacity": 0,
+        "price": 2778300,
+        "manufacturer": "Gatac"
+    },
+    {
+        "id": 176,
+        "name": "Talon",
+        "cargoCapacity": 0,
+        "price": 3260250,
+        "manufacturer": "Esperia"
+    },
+    {
+        "id": 177,
+        "name": "Talon Shrike",
+        "cargoCapacity": 0,
+        "price": 3260250,
+        "manufacturer": "Esperia"
+    },
+    {
+        "id": 178,
+        "name": "Terrapin",
+        "cargoCapacity": 0,
+        "price": 5433120,
+        "manufacturer": "Anvil"
+    },
+    {
+        "id": 179,
+        "name": "Terrapin Medic",
+        "cargoCapacity": 0,
+        "price": 5704770,
+        "manufacturer": "Anvil"
+    },
+    {
+        "id": 180,
+        "name": "Ursa",
+        "cargoCapacity": 0,
+        "price": 10773,
+        "manufacturer": "RSI"
+    },
+    {
+        "id": 181,
+        "name": "Ursa Medivac",
+        "cargoCapacity": 0,
+        "price": 118503,
+        "manufacturer": "RSI"
+    },
+    {
+        "id": 182,
+        "name": "Valkyrie",
+        "cargoCapacity": 90,
+        "price": 19845000,
+        "manufacturer": "Anvil"
+    },
+    {
+        "id": 183,
+        "name": "Vanguard Harbinger",
+        "cargoCapacity": 0,
+        "price": 8200400,
+        "manufacturer": "Aegis"
+    },
+    {
+        "id": 184,
+        "name": "Vanguard Hoplite",
+        "cargoCapacity": 0,
+        "price": 6645250,
+        "manufacturer": "Aegis"
+    },
+    {
+        "id": 185,
+        "name": "Vanguard Sentinel",
+        "cargoCapacity": 0,
+        "price": 7776700,
+        "manufacturer": "Aegis"
+    },
+    {
+        "id": 186,
+        "name": "Vanguard Warden",
+        "cargoCapacity": 0,
+        "price": 7354900,
+        "manufacturer": "Aegis"
+    },
+    {
+        "id": 187,
+        "name": "Vulture",
+        "cargoCapacity": 12,
+        "price": 2513700,
+        "manufacturer": "Drake"
+    },
+    {
+        "id": 188,
+        "name": "Vulture Teach's Special",
+        "cargoCapacity": 12,
+        "price": 2778300,
+        "manufacturer": "Drake"
+    },
+    {
+        "id": 189,
+        "name": "X1",
+        "cargoCapacity": 0,
+        "price": 105840,
+        "manufacturer": "Origin"
+    },
+    {
+        "id": 190,
+        "name": "X1 Force",
+        "cargoCapacity": 0,
+        "price": 125685,
+        "manufacturer": "Origin"
+    },
+    {
+        "id": 191,
+        "name": "X1 Velocity",
+        "cargoCapacity": 0,
+        "price": 113117,
+        "manufacturer": "Origin"
+    },
+    {
+        "id": 192,
+        "name": "Zeus Mk II CL",
+        "cargoCapacity": 128,
+        "price": 6463800,
+        "manufacturer": "RSI"
+    },
+    {
+        "id": 193,
         "name": "Zeus Mk II ES",
-        "cargoCapacity": 32
+        "cargoCapacity": 32,
+        "price": 4201470,
+        "manufacturer": "RSI"
     }
 ]

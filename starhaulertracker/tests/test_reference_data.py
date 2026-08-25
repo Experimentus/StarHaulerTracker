@@ -42,6 +42,28 @@ class GetShipsTests(unittest.TestCase):
             self.assertIsInstance(ship["cargoCapacity"], (int, float))
         self.assertIn("Hull C", names)
 
+    def test_includes_price_and_manufacturer(self):
+        ships = reference_data.get_ships()
+        hull_c = next(s for s in ships if s["name"] == "Hull C")
+        self.assertIsInstance(hull_c["price"], int)
+        self.assertGreater(hull_c["price"], 0)
+        self.assertEqual(hull_c["manufacturer"], "Musashi")
+
+    def test_ships_with_no_purchasable_price_have_null_price(self):
+        # Confirmed against the real source file: some ships (e.g. Hull E)
+        # only ever show the "not currently sold" placeholder -- must come
+        # back as null, never a fabricated price.
+        ships = reference_data.get_ships()
+        hull_e = next(s for s in ships if s["name"] == "Hull E")
+        self.assertIsNone(hull_e["price"])
+
+    def test_includes_non_cargo_ships_with_zero_capacity(self):
+        # The full catalog (for the Ships affordability page) is not
+        # filtered down to haulers -- that filtering happens client-side for
+        # the top-bar picker only.
+        ships = reference_data.get_ships()
+        self.assertTrue(any(s["cargoCapacity"] == 0 for s in ships))
+
 
 if __name__ == "__main__":
     unittest.main()

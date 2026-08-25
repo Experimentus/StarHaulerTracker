@@ -207,6 +207,25 @@ class RewardTests(DatabaseTestCase):
         database.set_reward(mission_id, None)
         self.assertIsNone(database.get_mission(mission_id)["reward"])
 
+    def test_set_reward_if_unset_fills_a_blank_reward(self):
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        database.upsert_mission_accepted(mission_id, "Title", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+
+        database.set_reward_if_unset(mission_id, 101000)
+
+        self.assertEqual(database.get_mission(mission_id)["reward"], 101000)
+
+    def test_set_reward_if_unset_never_overwrites_an_existing_value(self):
+        # A player-entered (or previously auto-detected) reward must survive
+        # a full log replay re-emitting the same "Awarded" notification.
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        database.upsert_mission_accepted(mission_id, "Title", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+        database.set_reward(mission_id, 745250)
+
+        database.set_reward_if_unset(mission_id, 999)
+
+        self.assertEqual(database.get_mission(mission_id)["reward"], 745250)
+
 
 class ManualStatusOverrideTests(DatabaseTestCase):
     def test_manual_abandon_overrides_active_status(self):
@@ -431,6 +450,70 @@ class KnownLocationsTests(DatabaseTestCase):
         # offered in the picker.
         locations = database.get_known_locations()
         self.assertIn("Baijini Point", locations)
+
+
+class GetStatsTests(DatabaseTestCase):
+    def test_reward_total_only_counts_completed_missions(self):
+        # A reward manually entered on an Active/Abandoned/Failed mission is
+        # still real data worth keeping on that mission's card, but must
+        # never count toward the "earnings" stat -- only completed
+        # contracts represent money actually banked for hauling work done.
+        completed_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        abandoned_id = "54dc50b2-be29-4d5e-a8ac-0301727cf6d1"
+        active_id = "62352029-d73c-41df-8343-46ac5df4f7bf"
+
+        database.upsert_mission_accepted(completed_id, "A", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+        database.complete_mission(completed_id, "2026-01-01T01:00:00Z")
+        database.set_reward(completed_id, 100000)
+
+        database.upsert_mission_accepted(abandoned_id, "B", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+        database.abandon_mission(abandoned_id, "2026-01-01T01:00:00Z")
+        database.set_reward(abandoned_id, 50000)
+
+        database.upsert_mission_accepted(active_id, "C", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+        database.set_reward(active_id, 25000)
+
+        stats = database.get_stats()
+
+        self.assertEqual(stats["reward_total"], 100000)
+
+    def test_average_reward_per_scu_only_uses_completed_reward_and_scu(self):
+        completed_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        abandoned_id = "54dc50b2-be29-4d5e-a8ac-0301727cf6d1"
+
+        database.upsert_mission_accepted(completed_id, "A", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+        database.upsert_objective(completed_id, "dropoff_a_0", "Dropoff", "Waste", "X", 0, 100, "2026-01-01T00:00:00Z")
+        database.complete_mission(completed_id, "2026-01-01T01:00:00Z")
+        database.set_reward(completed_id, 100000)
+
+        database.upsert_mission_accepted(abandoned_id, "B", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+        database.upsert_objective(abandoned_id, "dropoff_b_0", "Dropoff", "Waste", "X", 0, 500, "2026-01-01T00:00:00Z")
+        database.abandon_mission(abandoned_id, "2026-01-01T01:00:00Z")
+        database.set_reward(abandoned_id, 999999)
+
+        stats = database.get_stats()
+
+        self.assertEqual(stats["average_reward_per_scu"], 1000.0)
+
+    def test_active_reward_total_only_counts_active_missions(self):
+        active_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        completed_id = "54dc50b2-be29-4d5e-a8ac-0301727cf6d1"
+        abandoned_id = "62352029-d73c-41df-8343-46ac5df4f7bf"
+
+        database.upsert_mission_accepted(active_id, "A", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+        database.set_reward(active_id, 500000)
+
+        database.upsert_mission_accepted(completed_id, "B", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+        database.complete_mission(completed_id, "2026-01-01T01:00:00Z")
+        database.set_reward(completed_id, 100000)
+
+        database.upsert_mission_accepted(abandoned_id, "C", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+        database.abandon_mission(abandoned_id, "2026-01-01T01:00:00Z")
+        database.set_reward(abandoned_id, 999999)
+
+        stats = database.get_stats()
+
+        self.assertEqual(stats["active_reward_total"], 500000)
 
 
 if __name__ == "__main__":

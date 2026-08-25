@@ -15,7 +15,7 @@ import config
 import database
 import reference_data
 from log_watcher import STATUS_NOT_CONFIGURED, STATUS_NOT_FOUND, LogWatcher
-from models import MISSION_STATUSES, parse_reward_input
+from models import MISSION_STATUSES, STATUS_COMPLETED, parse_reward_input
 
 app = Flask(__name__)
 
@@ -29,6 +29,25 @@ status_lock = threading.Lock()
 
 debug_events = collections.deque(maxlen=300)
 debug_lock = threading.Lock()
+
+# "Contract Complete" notifications carry a real mission_id; the "Awarded X
+# aUEC" notification that follows a fraction of a second later never does
+# (always a null UUID) -- correlated here by proximity in log-timestamp,
+# FIFO, since a batch turn-in can complete several missions at once and both
+# notification groups are emitted in the same order (confirmed against real
+# Game.log). Only ever fills a blank reward (see set_reward_if_unset), so a
+# wrong or missed pairing is never worse than today's fully-manual entry.
+_pending_reward_missions = []
+_REWARD_CORRELATION_WINDOW_SECONDS = 10
+
+
+def _parse_event_timestamp(ts):
+    if not ts:
+        return None
+    try:
+        return datetime.strptime(ts, "%Y-%m-%dT%H:%M:%S.%fZ")
+    except ValueError:
+        return None
 
 
 class SSEBroadcaster:
@@ -76,6 +95,48 @@ def broadcast_missions(debug_entry=None):
     )
 
 
+def sync_bank_credit(mission_id):
+    """Keep the bank balance in sync with this mission's reward: credited
+    exactly once when it's Completed and has a reward, reversed if the
+    reward is cleared or the mission is un-completed, and adjusted by the
+    difference if the reward is edited afterward. Comparing against
+    reward_banked_amount (rather than a one-shot "already credited" flag)
+    makes this safe to call after every status/reward change and idempotent
+    if nothing actually changed."""
+    global cfg
+    mission = database.get_mission(mission_id)
+    if mission is None:
+        return
+    target = mission["reward"] if (mission["status"] == STATUS_COMPLETED and mission["reward"]) else 0
+    banked = mission["reward_banked_amount"] or 0
+    delta = target - banked
+    if delta == 0:
+        return
+
+    cfg["bank_balance"] = (cfg.get("bank_balance") or 0) + delta
+    config.save_config(cfg)
+    database.set_reward_banked_amount(mission_id, target)
+
+    record_debug(
+        {
+            "time": datetime.now().strftime("%H:%M:%S"),
+            "type": "bank_credit",
+            "label": f"Bank {'credited' if delta > 0 else 'adjusted'}: {delta:+,} aUEC".replace(",", " "),
+            "mission_id": mission_id,
+            "objective_id": None,
+        }
+    )
+
+
+def sync_all_bank_credits():
+    """Startup catch-up pass: cheap and idempotent (see sync_bank_credit), so
+    it's safe to run on every launch -- covers missions that were already
+    Completed with a reward before this feature existed, or any credit that
+    was missed by an interrupted run."""
+    for mission in database.get_missions(status=STATUS_COMPLETED, include_dismissed=True):
+        sync_bank_credit(mission["mission_id"])
+
+
 def dispatch_event(event):
     etype = event["type"]
     ts = event.get("timestamp")
@@ -104,9 +165,11 @@ def dispatch_event(event):
         label = "Objective Completed"
     elif etype == "mission_completed":
         database.complete_mission(mission_id, ts)
+        sync_bank_credit(mission_id)
         label = "Mission Completed"
     elif etype == "mission_abandoned":
         database.abandon_mission(mission_id, ts)
+        sync_bank_credit(mission_id)
         label = "Mission Abandoned"
     elif etype == "mission_failed":
         database.fail_mission(mission_id, ts)
@@ -126,6 +189,30 @@ def dispatch_event(event):
             ts,
         )
         label = f"Objective Marker ({event['objective_type']})"
+    elif etype == "contract_complete_notification":
+        ts_dt = _parse_event_timestamp(ts)
+        if ts_dt is not None:
+            _pending_reward_missions.append((mission_id, ts_dt))
+        return
+    elif etype == "reward_awarded":
+        amount = event["amount"]
+        ts_dt = _parse_event_timestamp(ts)
+        matched_mission_id = None
+        if ts_dt is not None:
+            while _pending_reward_missions:
+                pending_mission_id, pending_ts = _pending_reward_missions[0]
+                if (ts_dt - pending_ts).total_seconds() > _REWARD_CORRELATION_WINDOW_SECONDS:
+                    _pending_reward_missions.pop(0)
+                    continue
+                _pending_reward_missions.pop(0)
+                matched_mission_id = pending_mission_id
+                break
+        if matched_mission_id is None:
+            return
+        database.set_reward_if_unset(matched_mission_id, amount)
+        mission_id = matched_mission_id
+        sync_bank_credit(mission_id)
+        label = f"Reward Detected: {amount:,} aUEC".replace(",", " ")
     else:
         return
 
@@ -156,6 +243,11 @@ def start_watcher(log_path):
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.route("/ships")
+def ships_page():
+    return render_template("ships.html")
 
 
 @app.route("/settings", methods=["GET", "POST"])
@@ -297,6 +389,19 @@ def api_cargo_load():
     return jsonify({"used_scu": database.get_active_cargo_load()})
 
 
+@app.route("/api/bank-balance", methods=["GET", "POST"])
+def api_bank_balance():
+    global cfg
+    if request.method == "POST":
+        payload = request.get_json(silent=True) or {}
+        try:
+            cfg["bank_balance"] = parse_reward_input(payload.get("bank_balance"))
+        except ValueError:
+            return jsonify({"error": "Bank balance must be a whole number"}), 400
+        config.save_config(cfg)
+    return jsonify({"bank_balance": cfg.get("bank_balance")})
+
+
 @app.route("/api/missions/<mission_id>/reward", methods=["POST"])
 def api_set_reward(mission_id):
     if database.get_mission(mission_id) is None:
@@ -307,6 +412,7 @@ def api_set_reward(mission_id):
     except ValueError:
         return jsonify({"error": "Invalid reward value"}), 400
     database.set_reward(mission_id, reward)
+    sync_bank_credit(mission_id)
     broadcast_missions()
     return jsonify(database.get_mission(mission_id))
 
@@ -316,6 +422,7 @@ def api_clear_reward(mission_id):
     if database.get_mission(mission_id) is None:
         return jsonify({"error": "Mission not found"}), 404
     database.set_reward(mission_id, None)
+    sync_bank_credit(mission_id)
     broadcast_missions()
     return jsonify(database.get_mission(mission_id))
 
@@ -329,6 +436,7 @@ def api_set_mission_status(mission_id):
     if status not in MISSION_STATUSES:
         return jsonify({"error": f"Status must be one of {MISSION_STATUSES}"}), 400
     database.manual_set_status(mission_id, status)
+    sync_bank_credit(mission_id)
     broadcast_missions()
     return jsonify(database.get_mission(mission_id))
 
@@ -383,6 +491,7 @@ if __name__ == "__main__":
     import scwiki_sync
 
     scwiki_sync.sync_if_stale()
+    sync_all_bank_credits()
 
     if cfg.get("start_watching_on_launch", True):
         start_watcher(cfg["log_path"])

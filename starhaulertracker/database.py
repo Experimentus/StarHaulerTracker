@@ -34,7 +34,8 @@ CREATE TABLE IF NOT EXISTS missions (
     first_seen_session TEXT,
     last_seen_at TEXT,
     dismissed INTEGER NOT NULL DEFAULT 0,
-    container_size INTEGER
+    container_size INTEGER,
+    reward_banked_amount INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS objectives (
@@ -85,6 +86,8 @@ def _migrate_schema():
         _conn.execute("ALTER TABLE missions ADD COLUMN dismissed INTEGER NOT NULL DEFAULT 0")
     if "container_size" not in mission_columns:
         _conn.execute("ALTER TABLE missions ADD COLUMN container_size INTEGER")
+    if "reward_banked_amount" not in mission_columns:
+        _conn.execute("ALTER TABLE missions ADD COLUMN reward_banked_amount INTEGER NOT NULL DEFAULT 0")
 
     objective_columns = {row["name"] for row in _conn.execute("PRAGMA table_info(objectives)").fetchall()}
     for column in ("position_x", "position_y", "position_z"):
@@ -307,6 +310,34 @@ def set_reward(mission_id, reward):
         _conn.commit()
 
 
+def set_reward_if_unset(mission_id, reward):
+    """Auto-detected reward from Game.log's "Awarded X aUEC" notification,
+    correlated by timing to a "Contract Complete" notification (see
+    app.py -- the log never ties the two together by mission_id directly).
+    Only ever fills a blank reward; a value the player already entered
+    (manually, or from an earlier detection) is never overwritten, so a full
+    log replay is always safe to repeat."""
+    with _lock:
+        _conn.execute(
+            "UPDATE missions SET reward = ? WHERE mission_id = ? AND reward IS NULL",
+            (reward, mission_id),
+        )
+        _conn.commit()
+
+
+def set_reward_banked_amount(mission_id, amount):
+    """Bookkeeping for app.py's bank-balance auto-credit: how much of this
+    mission's reward has already been added to the bank. Comparing this
+    against the mission's current reward on every relevant change is what
+    lets that credit be applied exactly once, and self-correct (up or down)
+    if the reward is edited or the mission's completed status changes."""
+    with _lock:
+        _conn.execute(
+            "UPDATE missions SET reward_banked_amount = ? WHERE mission_id = ?", (amount, mission_id)
+        )
+        _conn.commit()
+
+
 def set_container_size(mission_id, container_size):
     with _lock:
         _conn.execute("UPDATE missions SET container_size = ? WHERE mission_id = ?", (container_size, mission_id))
@@ -484,16 +515,24 @@ def get_stats():
     completed_scu = 0
     reward_total = 0
     reward_scu_for_avg = 0
+    active_reward_total = 0
     for r in rows:
         key = r["status"].lower()
         if key in counts:
             counts[key] += 1
         if r["status"] == STATUS_COMPLETED:
             completed_scu += r["total_scu"] or 0
-        if r["reward"]:
-            reward_total += r["reward"]
-            if r["status"] == STATUS_COMPLETED:
+            # Reward stats only ever reflect completed contracts -- a reward
+            # entered on an Active/Abandoned/Failed mission (e.g. a partial
+            # payout the player recorded manually) is real data worth keeping
+            # on that mission's card, but shouldn't count toward "earnings".
+            if r["reward"]:
+                reward_total += r["reward"]
                 reward_scu_for_avg += r["total_scu"] or 0
+        elif r["status"] == STATUS_ACTIVE and r["reward"]:
+            # Manually-entered rewards on still-active contracts -- shown
+            # separately as "pending", never mixed into completed earnings.
+            active_reward_total += r["reward"]
     average_reward_per_scu = round(reward_total / reward_scu_for_avg, 2) if reward_scu_for_avg else None
     return {
         "active_contracts": counts["active"],
@@ -503,5 +542,6 @@ def get_stats():
         "failed_contracts": counts["failed"],
         "completed_scu": completed_scu,
         "reward_total": reward_total,
+        "active_reward_total": active_reward_total,
         "average_reward_per_scu": average_reward_per_scu,
     }

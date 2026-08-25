@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel bank-panel">
+  <h1>Ships</h1>
+  <div class="bank-row">
+    <label for="bank-balance-input">Bank balance</label>
+    <input type="text" id="bank-balance-input" placeholder="e.g. 2 500 000" spellcheck="false">
+    <span class="unit">aUEC</span>
+    <button type="button" id="bank-balance-save-btn" class="action-btn">Save</button>
+    <span class="save-confirm" id="bank-balance-saved" hidden>Saved.</span>
+  </div>
+</section>
+
+<section class="stats-bar ships-stats-bar" id="ships-stats-bar" aria-label="Affordability summary">
+  <div class="stat"><span class="stat-value" id="stat-ships-total">&mdash;</span><span class="stat-label">Ships listed</span></div>
+  <div class="stat"><span class="stat-value" id="stat-ships-affordable">&mdash;</span><span class="stat-label">You can afford</span></div>
+  <div class="stat stat-wide"><span class="stat-value" id="stat-ships-cheapest-locked">&mdash;</span><span class="stat-label">Cheapest to save for</span></div>
+</section>
+
+<section class="panel ships-table-panel">
+  <div class="ships-toolbar">
+    <input type="text" id="ships-search" placeholder="Search ships or manufacturer&hellip;" spellcheck="false">
+    <label class="checkbox-row">
+      <input type="checkbox" id="ships-haulers-only">
+      Cargo ships only
+    </label>
+  </div>
+  <div class="ships-table-scroll">
+    <table class="ships-table">
+      <thead>
+        <tr>
+          <th data-sort="name">Ship</th>
+          <th data-sort="manufacturer">Manufacturer</th>
+          <th data-sort="cargoCapacity" class="sort-desc">SCU</th>
+          <th data-sort="price">Price (aUEC)</th>
+          <th data-sort="status">Status</th>
+        </tr>
+      </thead>
+      <tbody id="ships-table-body">
+        <tr><td colspan="5" class="empty-state">Loading ships&hellip;</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ships.js') }}"></script>
+{% endblock %}
