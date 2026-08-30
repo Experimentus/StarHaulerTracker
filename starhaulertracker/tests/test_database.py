@@ -1094,6 +1094,189 @@ class CargoPlacementTests(DatabaseTestCase):
         self.assertNotEqual((placements[0]["length_pos"], placements[0]["width_pos"]), ("T", "F"))
 
 
+class CargoPlacementCleanupTests(DatabaseTestCase):
+    # A stale placement is worse than an empty grid -- it looks like real,
+    # already-stowed cargo when it no longer corresponds to anything.
+    SHIP_ID = 104  # Ironclad Assault -- real ship, zones Starboard/Port
+
+    def _accept_with_dropoff(self, mission_id, total_scu, container_size, destination="Endgame", cargo="Waste"):
+        database.upsert_mission_accepted(mission_id, "Title", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+        database.upsert_objective(mission_id, "dropoff_a_0", "Dropoff", cargo, destination, 0, total_scu, "2026-01-01T00:00:00Z")
+        database.set_container_size(mission_id, container_size)
+
+    def test_abandoning_a_mission_clears_its_placed_boxes(self):
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        self._accept_with_dropoff(mission_id, 8, 8)
+        database.place_cargo_box(self.SHIP_ID, mission_id, "dropoff_a_0", 0, 8, "Starboard", "A", "A")
+
+        database.abandon_mission(mission_id, "2026-01-01T01:00:00Z")
+
+        self.assertEqual(database.get_cargo_placements(self.SHIP_ID), [])
+
+    def test_failing_a_mission_clears_its_placed_boxes(self):
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        self._accept_with_dropoff(mission_id, 8, 8)
+        database.place_cargo_box(self.SHIP_ID, mission_id, "dropoff_a_0", 0, 8, "Starboard", "A", "A")
+
+        database.fail_mission(mission_id, "2026-01-01T01:00:00Z")
+
+        self.assertEqual(database.get_cargo_placements(self.SHIP_ID), [])
+
+    def test_manually_setting_status_away_from_active_clears_placed_boxes(self):
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        self._accept_with_dropoff(mission_id, 8, 8)
+        database.place_cargo_box(self.SHIP_ID, mission_id, "dropoff_a_0", 0, 8, "Starboard", "A", "A")
+
+        database.manual_set_status(mission_id, "Abandoned", "2026-01-01T01:00:00Z")
+
+        self.assertEqual(database.get_cargo_placements(self.SHIP_ID), [])
+
+    def test_manually_reactivating_a_mission_does_not_touch_placements(self):
+        # Only leaving Active is a cleanup trigger -- re-activating an
+        # already-terminal mission has nothing stale to clear.
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        self._accept_with_dropoff(mission_id, 8, 8)
+        database.place_cargo_box(self.SHIP_ID, mission_id, "dropoff_a_0", 0, 8, "Starboard", "A", "A")
+
+        database.manual_set_status(mission_id, "Active", "2026-01-01T01:00:00Z")
+
+        self.assertEqual(len(database.get_cargo_placements(self.SHIP_ID)), 1)
+
+    def test_changing_container_size_clears_existing_placements_for_that_mission(self):
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        self._accept_with_dropoff(mission_id, 8, 8)
+        database.place_cargo_box(self.SHIP_ID, mission_id, "dropoff_a_0", 0, 8, "Starboard", "A", "A")
+
+        database.set_container_size(mission_id, 4)
+
+        self.assertEqual(database.get_cargo_placements(self.SHIP_ID), [])
+
+    def test_changing_total_scu_clears_existing_placements_for_that_objective_only(self):
+        mission_a = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        mission_b = "54dc50b2-be29-4d5e-a8ac-0301727cf6d1"
+        self._accept_with_dropoff(mission_a, 8, 8)
+        self._accept_with_dropoff(mission_b, 8, 8)
+        database.place_cargo_box(self.SHIP_ID, mission_a, "dropoff_a_0", 0, 8, "Starboard", "A", "A")
+        database.place_cargo_box(self.SHIP_ID, mission_b, "dropoff_a_0", 0, 8, "Starboard", "C", "A")
+
+        database.set_objective_location(mission_a, "dropoff_a_0", "Endgame", total_scu=16)
+
+        placements = database.get_cargo_placements(self.SHIP_ID)
+        self.assertEqual(len(placements), 1)
+        self.assertEqual(placements[0]["mission_id"], mission_b)
+
+    def test_editing_location_without_changing_total_scu_leaves_placements_alone(self):
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        self._accept_with_dropoff(mission_id, 8, 8)
+        database.place_cargo_box(self.SHIP_ID, mission_id, "dropoff_a_0", 0, 8, "Starboard", "A", "A")
+
+        database.set_objective_location(mission_id, "dropoff_a_0", "Checkmate")
+
+        self.assertEqual(len(database.get_cargo_placements(self.SHIP_ID)), 1)
+
+    def test_clear_all_removes_every_placement_for_this_ship_only(self):
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        self._accept_with_dropoff(mission_id, 8, 8)
+        database.place_cargo_box(self.SHIP_ID, mission_id, "dropoff_a_0", 0, 8, "Starboard", "A", "A")
+        other_ship_id = 35  # a different real ship with its own cargo grid (zone "Front", B-G wide)
+        database.place_cargo_box(other_ship_id, mission_id, "dropoff_a_0", 0, 8, "Front", "B", "B")
+
+        database.clear_cargo_placements(self.SHIP_ID)
+
+        self.assertEqual(database.get_cargo_placements(self.SHIP_ID), [])
+        self.assertEqual(len(database.get_cargo_placements(other_ship_id)), 1)
+
+
+class AutoArrangeContractSpacingTests(DatabaseTestCase):
+    SHIP_ID = 104  # Ironclad Assault -- real ship, zones Starboard/Port (A-T x A-F/H-M, height 6)
+
+    def _accept_with_dropoff(self, mission_id, total_scu, container_size, destination="Endgame", cargo="Waste"):
+        database.upsert_mission_accepted(mission_id, "Title", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+        database.upsert_objective(mission_id, "dropoff_a_0", "Dropoff", cargo, destination, 0, total_scu, "2026-01-01T00:00:00Z")
+        database.set_container_size(mission_id, container_size)
+
+    def test_two_contracts_boxes_never_land_edge_to_edge(self):
+        mission_a = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        mission_b = "54dc50b2-be29-4d5e-a8ac-0301727cf6d1"
+        # Six 1-SCU boxes per contract -- small enough that pure floor-space
+        # packing would otherwise pack them wall-to-wall with no gap.
+        self._accept_with_dropoff(mission_a, 6, 1, destination="Endgame")
+        self._accept_with_dropoff(mission_b, 6, 1, destination="Checkmate")
+
+        database.auto_arrange_cargo(self.SHIP_ID)
+
+        placements = database.get_cargo_placements(self.SHIP_ID)
+        by_mission = {}
+        for p in placements:
+            by_mission.setdefault(p["mission_id"], set()).add((p["zone_name"], p["length_pos"], p["width_pos"]))
+
+        def neighbors(zone_name, length_pos, width_pos):
+            for dl, dw in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                yield (zone_name, chr(ord(length_pos) + dl), chr(ord(width_pos) + dw))
+
+        for zone_name, length_pos, width_pos in by_mission[mission_a]:
+            for neighbor in neighbors(zone_name, length_pos, width_pos):
+                self.assertNotIn(neighbor, by_mission[mission_b])
+
+    def test_a_contracts_own_boxes_can_still_be_adjacent(self):
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        self._accept_with_dropoff(mission_id, 6, 1)
+
+        result = database.auto_arrange_cargo(self.SHIP_ID)
+
+        self.assertEqual(result["unplaced_count"], 0)
+
+
+class AutoArrangeContractClusteringTests(DatabaseTestCase):
+    # Scattering one contract's cargo across zones for no reason -- when a
+    # single zone would've held all of it -- is exactly the messy layout
+    # reported against the old box-by-box interleaved packer.
+    SHIP_ID = 104  # Ironclad Assault -- real ship, zones Starboard/Port (A-T x A-F/H-M, height 6)
+
+    def _accept_with_dropoff(self, mission_id, total_scu, container_size, destination="Endgame", cargo="Waste"):
+        database.upsert_mission_accepted(mission_id, "Title", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+        database.upsert_objective(mission_id, "dropoff_a_0", "Dropoff", cargo, destination, 0, total_scu, "2026-01-01T00:00:00Z")
+        database.set_container_size(mission_id, container_size)
+
+    def _zones_used(self, mission_id, placements):
+        return {p["zone_name"] for p in placements if p["mission_id"] == mission_id}
+
+    def test_a_contract_that_fits_in_one_zone_is_never_split_across_zones(self):
+        mission_a = "11111111-1111-1111-1111-111111111111"
+        mission_b = "22222222-2222-2222-2222-222222222222"
+        mission_c = "33333333-3333-3333-3333-333333333333"
+        self._accept_with_dropoff(mission_a, 80, 8, destination="Endgame")
+        self._accept_with_dropoff(mission_b, 64, 8, destination="Checkmate")
+        self._accept_with_dropoff(mission_c, 48, 8, destination="Orbituary")
+
+        result = database.auto_arrange_cargo(self.SHIP_ID)
+
+        self.assertEqual(result["unplaced_count"], 0)
+        placements = database.get_cargo_placements(self.SHIP_ID)
+        for mission_id in (mission_a, mission_b, mission_c):
+            self.assertEqual(len(self._zones_used(mission_id, placements)), 1)
+
+    def test_only_a_contract_too_big_for_any_single_zone_spans_zones(self):
+        # Regression fixture, verified against this exact packer: three
+        # 320-SCU contracts (40 boxes of 8 SCU each) exceed a single zone's
+        # combined capacity once the first two have claimed one zone each --
+        # the third can only be placed by using both.
+        mission_a = "11111111-1111-1111-1111-111111111111"
+        mission_b = "22222222-2222-2222-2222-222222222222"
+        mission_c = "33333333-3333-3333-3333-333333333333"
+        self._accept_with_dropoff(mission_a, 320, 8, destination="Endgame")
+        self._accept_with_dropoff(mission_b, 320, 8, destination="Checkmate")
+        self._accept_with_dropoff(mission_c, 320, 8, destination="Orbituary")
+
+        result = database.auto_arrange_cargo(self.SHIP_ID)
+
+        self.assertEqual(result["unplaced_count"], 0)
+        placements = database.get_cargo_placements(self.SHIP_ID)
+        self.assertEqual(len(self._zones_used(mission_a, placements)), 1)
+        self.assertEqual(len(self._zones_used(mission_b, placements)), 1)
+        self.assertEqual(self._zones_used(mission_c, placements), {"Starboard", "Port"})
+
+
 class ActiveTravelLocationsTests(DatabaseTestCase):
     def _accept(self, mission_id, title="Contract"):
         database.upsert_mission_accepted(mission_id, title, "Member", "M", "A -> B", "2026-01-01T00:00:00Z")

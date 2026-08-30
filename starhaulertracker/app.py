@@ -495,6 +495,12 @@ def api_cargo_layout_auto_arrange(ship_id):
     return jsonify(result)
 
 
+@app.route("/api/cargo-layout/<int:ship_id>/clear", methods=["POST"])
+def api_cargo_layout_clear(ship_id):
+    database.clear_cargo_placements(ship_id)
+    return jsonify({"ok": True})
+
+
 @app.route("/api/bank-balance", methods=["GET", "POST"])
 def api_bank_balance():
     global cfg

@@ -1,5 +1,5 @@
 const SHIP_STORAGE_KEY = 'starhaulertracker.cargoLayoutShip';
-const DESTINATION_PALETTE = [
+const CONTRACT_PALETTE = [
   '#4fc3f7', '#66bb6a', '#ab47bc', '#ffa726', '#ef5350',
   '#26a69a', '#ec407a', '#7e57c2', '#d4e157', '#8d6e63',
 ];
@@ -11,6 +11,7 @@ let manifest = [];
 let placements = [];
 let footprints = [];
 let currentDrag = null;
+let contractNumbers = new Map();
 
 function fmtNumber(n) {
   if (n === null || n === undefined) return '—';
@@ -34,16 +35,35 @@ function footprintFor(scu) {
   return footprints.length ? footprints[footprints.length - 1] : null;
 }
 
-function destinationColor(name) {
-  const key = name || '(unknown destination)';
+function contractColor(missionId) {
+  // Colored by contract (mission), not destination/cargo -- in-game, a
+  // physical box is bound to the contract it came from, so two different
+  // active contracts hauling the same cargo to the same place are still not
+  // interchangeable. Coloring by destination would make them look identical
+  // and impossible to tell apart once dropped into the grid.
+  const key = missionId || '(unknown contract)';
   let hash = 0;
   for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
-  return DESTINATION_PALETTE[hash % DESTINATION_PALETTE.length];
+  return CONTRACT_PALETTE[hash % CONTRACT_PALETTE.length];
+}
+
+function contractLabel(missionId) {
+  const number = contractNumbers.get(missionId);
+  return number ? `Contract ${number}` : null;
 }
 
 function placementsByKeyMap() {
   const map = new Map();
   for (const p of placements) map.set(boxKey(p.mission_id, p.objective_id, p.box_index), p);
+  return map;
+}
+
+function manifestByKeyMap() {
+  // A cargo_placements row only carries position/mission identity, not
+  // cargo/destination/title -- those live on the matching manifest entry
+  // and are looked up here so a placed box can still show them.
+  const map = new Map();
+  for (const box of manifest) map.set(boxKey(box.mission_id, box.objective_id, box.box_index), box);
   return map;
 }
 
@@ -67,6 +87,22 @@ function stackHeightMap(excludeKey) {
     }
   }
   return map;
+}
+
+async function loadContractNumbers() {
+  // Same numbering as the Dashboard/Delivery Route tab (Contract 1..N over
+  // currently active missions, ordered by acceptance) -- fetched
+  // independently here since this is a separate page with its own script,
+  // not shared state with app.js.
+  try {
+    const res = await fetch('/api/missions');
+    const data = await res.json();
+    const active = [...(data.active || [])];
+    active.sort((a, b) => new Date(a.accepted_at || 0) - new Date(b.accepted_at || 0));
+    contractNumbers = new Map(active.map((m, i) => [m.mission_id, i + 1]));
+  } catch (e) {
+    // Non-critical -- boxes just fall back to their raw contract title.
+  }
 }
 
 async function loadShips() {
@@ -103,8 +139,10 @@ async function loadShipState(shipId) {
     localStorage.setItem(SHIP_STORAGE_KEY, shipId);
   } catch (e) { /* ignore */ }
   document.getElementById('cargo-auto-arrange-btn').disabled = true;
+  document.getElementById('cargo-clear-all-btn').disabled = true;
   setStatus('Loading&hellip;');
   try {
+    await loadContractNumbers();
     const res = await fetch(`/api/cargo-layout/${shipId}`);
     const data = await res.json();
     if (!res.ok) {
@@ -116,6 +154,7 @@ async function loadShipState(shipId) {
     placements = data.placements || [];
     footprints = data.footprints || [];
     document.getElementById('cargo-auto-arrange-btn').disabled = false;
+    document.getElementById('cargo-clear-all-btn').disabled = false;
     setStatus('');
     renderAll();
   } catch (e) {
@@ -142,6 +181,7 @@ function renderZones() {
     if (!placedByCell.has(cellKey)) placedByCell.set(cellKey, []);
     placedByCell.get(cellKey).push(p);
   }
+  const manifestLookup = manifestByKeyMap();
 
   // Cell size is computed from the panel's actual width, not a fixed
   // pixel value -- a fixed size that looks fine on a wide window forces a
@@ -235,7 +275,7 @@ function renderZones() {
 
       // One sub-element per stacked box, tallest-first so normal top-to-
       // bottom flex layout matches the real bottom-to-top stack: each
-      // band's own destination color and share of the box's area (relative
+      // band's own contract color and share of the box's area (relative
       // to what's actually stacked here, not the zone's max height) is what
       // makes a mixed stack readable at a glance -- one box always fills
       // the whole cell, two split it evenly in half, three in thirds, and
@@ -247,13 +287,15 @@ function renderZones() {
       for (const box of topToBottom) {
         const layerFp = footprintFor(box.box_scu);
         if (!layerFp) continue;
+        const meta = manifestLookup.get(boxKey(box.mission_id, box.objective_id, box.box_index)) || {};
         const layer = document.createElement('div');
         layer.className = 'cargo-box-layer';
         layer.style.flexBasis = `${(layerFp.height / totalStackHeight) * 100}%`;
-        layer.style.background = destinationColor(box.destination);
+        layer.style.background = contractColor(box.mission_id);
         layer.style.fontSize = `${labelFontSize}px`;
         layer.draggable = true;
-        layer.title = `${box.cargo || 'Cargo'} — ${box.destination || '(unknown destination)'} — ${box.box_scu} SCU`;
+        const label = contractLabel(box.mission_id) || meta.display_title || box.mission_id;
+        layer.title = `${label} — ${meta.cargo || 'Cargo'} — ${meta.destination || '(unknown destination)'} — ${box.box_scu} SCU`;
         layer.textContent = box.box_scu;
         layer.addEventListener('dragstart', (e) => {
           currentDrag = { mission_id: box.mission_id, objective_id: box.objective_id, box_index: box.box_index, box_scu: box.box_scu };
@@ -384,6 +426,22 @@ async function autoArrange() {
   }
 }
 
+async function clearAll() {
+  if (!confirm('Remove every placed box from this ship\'s cargo grid?')) return;
+  try {
+    const res = await fetch(`/api/cargo-layout/${selectedShipId}/clear`, { method: 'POST' });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      alert(err.error || 'Could not clear the cargo grid.');
+      return;
+    }
+    setStatus('');
+    await loadShipState(selectedShipId);
+  } catch (e) {
+    alert('Could not reach the StarHaulerTracker server.');
+  }
+}
+
 function renderManifest() {
   const placedKeys = placementsByKeyMap();
   const shipments = new Map();
@@ -421,10 +479,11 @@ function renderManifest() {
     header.className = 'cargo-shipment-header';
     const dot = document.createElement('span');
     dot.className = 'cargo-color-dot';
-    dot.style.background = destinationColor(meta.destination);
+    dot.style.background = contractColor(meta.mission_id);
     header.appendChild(dot);
     const label = document.createElement('span');
-    label.textContent = `${meta.cargo || 'Cargo'} — ${meta.destination || '(unknown destination)'} (${meta.display_title || meta.mission_id})`;
+    const contractTag = contractLabel(meta.mission_id) || meta.display_title || meta.mission_id;
+    label.textContent = `${contractTag} — ${meta.cargo || 'Cargo'} — ${meta.destination || '(unknown destination)'}`;
     header.appendChild(label);
     group.appendChild(header);
 
@@ -433,7 +492,7 @@ function renderManifest() {
     for (const box of boxes) {
       const chip = document.createElement('div');
       chip.className = 'cargo-box-chip';
-      chip.style.background = destinationColor(box.destination);
+      chip.style.background = contractColor(box.mission_id);
       chip.textContent = `${box.box_scu} SCU`;
       chip.draggable = true;
       chip.addEventListener('dragstart', (e) => {
@@ -449,17 +508,29 @@ function renderManifest() {
 }
 
 function renderLegend() {
-  const destinations = new Set();
-  for (const box of manifest) destinations.add(box.destination || '(unknown destination)');
+  // One row per contract (not per destination/shipment) -- that's the
+  // actual grouping the box color reflects, so a multi-destination
+  // contract's several shipments share one legend row, not several
+  // identical-looking ones.
+  const contracts = new Map();
+  for (const box of manifest) {
+    if (!contracts.has(box.mission_id)) contracts.set(box.mission_id, box.display_title || box.mission_id);
+  }
   const legend = document.getElementById('cargo-legend');
   legend.innerHTML = '';
-  for (const name of Array.from(destinations).sort()) {
+  const entries = Array.from(contracts.entries()).sort((a, b) => {
+    const na = contractNumbers.get(a[0]) ?? Infinity;
+    const nb = contractNumbers.get(b[0]) ?? Infinity;
+    return na - nb;
+  });
+  for (const [missionId, title] of entries) {
     const li = document.createElement('li');
     const dot = document.createElement('span');
     dot.className = 'cargo-color-dot';
-    dot.style.background = destinationColor(name);
+    dot.style.background = contractColor(missionId);
     li.appendChild(dot);
-    li.appendChild(document.createTextNode(name));
+    const label = contractLabel(missionId);
+    li.appendChild(document.createTextNode(label ? `${label} — ${title}` : title));
     legend.appendChild(li);
   }
 }
@@ -468,6 +539,7 @@ document.getElementById('cargo-ship-select').addEventListener('change', (e) => {
   if (e.target.value) loadShipState(e.target.value);
 });
 document.getElementById('cargo-auto-arrange-btn').addEventListener('click', autoArrange);
+document.getElementById('cargo-clear-all-btn').addEventListener('click', clearAll);
 
 let resizeTimer = null;
 window.addEventListener('resize', () => {

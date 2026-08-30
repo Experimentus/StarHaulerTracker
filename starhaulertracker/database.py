@@ -368,6 +368,11 @@ def _set_terminal_status(mission_id, status, ts):
                 "UPDATE missions SET status = ?, completed_at = ?, last_seen_at = ? WHERE mission_id = ?",
                 (status, ts, ts, mission_id),
             )
+            # Completing goes through complete_objective() per delivery, which
+            # already clears its own placements -- but abandoning/failing
+            # skips that entirely, so any cargo already placed for this
+            # mission would otherwise stay stuck in the grid forever.
+            _conn.execute("DELETE FROM cargo_placements WHERE mission_id = ?", (mission_id,))
         else:
             # Already in a terminal state -- treat this as confirmation only
             # (handoff doc section 9) rather than overwriting it.
@@ -424,6 +429,11 @@ def set_reward_banked_amount(mission_id, amount):
 def set_container_size(mission_id, container_size):
     with _lock:
         _conn.execute("UPDATE missions SET container_size = ? WHERE mission_id = ?", (container_size, mission_id))
+        # container_size drives how every Dropoff on this mission splits into
+        # boxes (get_cargo_manifest) -- changing it recomputes a different
+        # breakdown, so any placement made under the old one no longer
+        # corresponds to a real box and must be cleared, not left stranded.
+        _conn.execute("DELETE FROM cargo_placements WHERE mission_id = ?", (mission_id,))
         _conn.commit()
 
 
@@ -450,6 +460,14 @@ def set_objective_location(mission_id, objective_id, location, cargo=None, total
                 (location, cargo, cargo_type_id, total_scu, mission_id, objective_id),
             )
             _recompute_mission_cargo_totals(mission_id)
+            if total_scu is not None:
+                # This objective's box breakdown (get_cargo_manifest) is
+                # derived from total_scu -- changing it invalidates any
+                # placement already made under the old amount.
+                _conn.execute(
+                    "DELETE FROM cargo_placements WHERE mission_id = ? AND objective_id = ?",
+                    (mission_id, objective_id),
+                )
         else:
             _conn.execute(
                 "UPDATE objectives SET destination = ? WHERE mission_id = ? AND objective_id = ?",
@@ -707,73 +725,173 @@ def remove_cargo_placement(ship_id, mission_id, objective_id, box_index):
         _conn.commit()
 
 
+def clear_cargo_placements(ship_id):
+    with _lock:
+        _conn.execute("DELETE FROM cargo_placements WHERE ship_id = ?", (ship_id,))
+        _conn.commit()
+
+
+def _orthogonal_neighbors(zone_name, length_pos, width_pos, length_range, width_range):
+    l_idx = length_range.index(length_pos)
+    w_idx = width_range.index(width_pos)
+    neighbors = []
+    for dl, dw in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+        nl, nw = l_idx + dl, w_idx + dw
+        if 0 <= nl < len(length_range) and 0 <= nw < len(width_range):
+            neighbors.append((zone_name, length_range[nl], width_range[nw]))
+    return neighbors
+
+
+def _cells_free_for_contract(covered, cell_owner, mission_id, zone_name, length_range, width_range):
+    """True if every covered cell, and every cell orthogonally touching one,
+    is either unclaimed or already claimed by this same contract. Keeps two
+    different contracts' boxes from ever landing edge-to-edge during
+    auto-arrange, so it's always visually obvious where one contract's
+    cargo ends and another's begins -- at the cost of some packing
+    efficiency (a contract's own boxes can still pack/stack as tight as
+    they like)."""
+    covered_set = set(covered)
+    for cell in covered:
+        owner = cell_owner.get(cell)
+        if owner is not None and owner != mission_id:
+            return False
+        _, length_pos, width_pos = cell
+        for neighbor in _orthogonal_neighbors(zone_name, length_pos, width_pos, length_range, width_range):
+            if neighbor in covered_set:
+                continue
+            owner = cell_owner.get(neighbor)
+            if owner is not None and owner != mission_id:
+                return False
+    return True
+
+
+def _insert_cargo_placement(ship_id, box, zone_name, length_pos, width_pos, height_pos):
+    with _lock:
+        _conn.execute(
+            """INSERT INTO cargo_placements
+               (ship_id, mission_id, objective_id, box_index, box_scu, zone_name, length_pos, width_pos, height_pos)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (ship_id, box["mission_id"], box["objective_id"], box["box_index"], box["box_scu"], zone_name, length_pos, width_pos, height_pos),
+        )
+        _conn.commit()
+
+
+def _find_spot_in_zone(zone, footprint, stack_heights, cell_owner, mission_id):
+    """The first (raster-order) position in this zone where footprint fits:
+    within height clearance and not touching a different contract's boxes
+    (see _cells_free_for_contract). Returns (length_pos, width_pos,
+    height_pos, covered_cells), or None."""
+    length_range = _letter_range(zone["length_start"], zone["length_end"])
+    width_range = _letter_range(zone["width_start"], zone["width_end"])
+    if footprint["length"] > len(length_range) or footprint["width"] > len(width_range):
+        return None
+    for l_start in range(len(length_range) - footprint["length"] + 1):
+        for w_start in range(len(width_range) - footprint["width"] + 1):
+            covered = [
+                (zone["name"], length_range[l_start + dl], width_range[w_start + dw])
+                for dl in range(footprint["length"])
+                for dw in range(footprint["width"])
+            ]
+            if not _cells_free_for_contract(covered, cell_owner, mission_id, zone["name"], length_range, width_range):
+                continue
+            base = max((stack_heights.get(c, 0) for c in covered), default=0)
+            if base + footprint["height"] <= zone["height"]:
+                return (length_range[l_start], width_range[w_start], base, covered)
+    return None
+
+
 def auto_arrange_cargo(ship_id):
     """Clears this ship's current placements and repacks the full manifest
-    from scratch: largest-footprint boxes first (first-fit-decreasing),
-    scanning each zone's floor cells in order and placing at the first spot
-    with enough height clearance. A simple, deterministic packer -- not
-    guaranteed optimal, but never overlaps or exceeds a zone's real bounds.
-    Boxes that don't fit anywhere are returned as unplaced rather than
-    forced in somewhere invalid."""
+    from scratch, one contract at a time (biggest contract -- by total
+    footprint volume -- first): each contract's own boxes are placed
+    largest-first, and every zone is tried in order to find one that can
+    hold the *entire* contract before splitting it across zones at all --
+    scattering one contract's cargo across zones when a single zone would
+    fit all of it is exactly the messy layout this avoids. Only a contract
+    too big for any single zone falls back to filling zones one at a time,
+    each as full as possible before spilling into the next, and even then
+    never touches a different contract's boxes (see _cells_free_for_contract).
+    A simple, deterministic packer -- not guaranteed optimal, but never
+    overlaps or exceeds a zone's real bounds. Boxes that don't fit anywhere
+    are returned as unplaced rather than forced in somewhere invalid."""
     zones = get_ship_cargo_grid(ship_id)
     if not zones:
         return {"error": "Unknown ship or ship has no cargo grid defined"}
 
     manifest = get_cargo_manifest()
-    boxes = []
+    boxes_by_contract = {}
     for b in manifest:
         footprint = resolve_container_footprint(b["box_scu"])
         if footprint is not None:
-            boxes.append((b, footprint))
-    boxes.sort(key=lambda bf: bf[1]["length"] * bf[1]["width"] * bf[1]["height"], reverse=True)
+            boxes_by_contract.setdefault(b["mission_id"], []).append((b, footprint))
+
+    def volume(entries):
+        return sum(fp["length"] * fp["width"] * fp["height"] for _, fp in entries)
+
+    contracts = sorted(boxes_by_contract.items(), key=lambda kv: volume(kv[1]), reverse=True)
+    for _, entries in contracts:
+        entries.sort(key=lambda be: be[1]["length"] * be[1]["width"] * be[1]["height"], reverse=True)
 
     with _lock:
         _conn.execute("DELETE FROM cargo_placements WHERE ship_id = ?", (ship_id,))
         _conn.commit()
 
     stack_heights = {}
+    cell_owner = {}
     placed = []
     unplaced = []
-    for box, footprint in boxes:
-        location = None
+
+    for mission_id, entries in contracts:
+        # Try every zone as a candidate to hold this contract's boxes in
+        # full, on a throwaway copy of the occupancy state -- only commit
+        # the first zone where all of them fit.
+        committed = None
         for zone in zones:
-            length_range = _letter_range(zone["length_start"], zone["length_end"])
-            width_range = _letter_range(zone["width_start"], zone["width_end"])
-            if footprint["length"] > len(length_range) or footprint["width"] > len(width_range):
-                continue
-            for l_start in range(len(length_range) - footprint["length"] + 1):
-                for w_start in range(len(width_range) - footprint["width"] + 1):
-                    covered = [
-                        (zone["name"], length_range[l_start + dl], width_range[w_start + dw])
-                        for dl in range(footprint["length"])
-                        for dw in range(footprint["width"])
-                    ]
-                    base = max((stack_heights.get(c, 0) for c in covered), default=0)
-                    if base + footprint["height"] <= zone["height"]:
-                        location = (zone["name"], length_range[l_start], width_range[w_start], base, covered)
-                        break
-                if location:
+            trial_stack = dict(stack_heights)
+            trial_owner = dict(cell_owner)
+            trial_placements = []
+            for box, footprint in entries:
+                spot = _find_spot_in_zone(zone, footprint, trial_stack, trial_owner, mission_id)
+                if spot is None:
+                    trial_placements = None
                     break
-            if location:
+                length_pos, width_pos, height_pos, covered = spot
+                for c in covered:
+                    trial_stack[c] = height_pos + footprint["height"]
+                    trial_owner[c] = mission_id
+                trial_placements.append((box, footprint, zone["name"], length_pos, width_pos, height_pos))
+            if trial_placements is not None:
+                committed = (trial_placements, trial_stack, trial_owner)
                 break
-        if location is None:
-            unplaced.append(box)
+
+        if committed is not None:
+            trial_placements, stack_heights, cell_owner = committed
+            for box, footprint, zone_name, length_pos, width_pos, height_pos in trial_placements:
+                _insert_cargo_placement(ship_id, box, zone_name, length_pos, width_pos, height_pos)
+                placed.append({**box, "zone_name": zone_name, "length_pos": length_pos, "width_pos": width_pos, "height_pos": height_pos})
             continue
-        zone_name, length_pos, width_pos, height_pos, covered = location
-        for c in covered:
-            stack_heights[c] = height_pos + footprint["height"]
-        with _lock:
-            _conn.execute(
-                """INSERT INTO cargo_placements
-                   (ship_id, mission_id, objective_id, box_index, box_scu, zone_name, length_pos, width_pos, height_pos)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (
-                    ship_id, box["mission_id"], box["objective_id"], box["box_index"], box["box_scu"],
-                    zone_name, length_pos, width_pos, height_pos,
-                ),
-            )
-            _conn.commit()
-        placed.append({**box, "zone_name": zone_name, "length_pos": length_pos, "width_pos": width_pos, "height_pos": height_pos})
+
+        # No single zone holds the whole contract -- fill zones one at a
+        # time (as full as possible) rather than interleaving with other
+        # contracts' boxes, so the split is at least along zone boundaries,
+        # not scattered.
+        for box, footprint in entries:
+            location = None
+            for zone in zones:
+                spot = _find_spot_in_zone(zone, footprint, stack_heights, cell_owner, mission_id)
+                if spot is not None:
+                    length_pos, width_pos, height_pos, covered = spot
+                    location = (zone["name"], length_pos, width_pos, height_pos, covered)
+                    break
+            if location is None:
+                unplaced.append(box)
+                continue
+            zone_name, length_pos, width_pos, height_pos, covered = location
+            for c in covered:
+                stack_heights[c] = height_pos + footprint["height"]
+                cell_owner[c] = mission_id
+            _insert_cargo_placement(ship_id, box, zone_name, length_pos, width_pos, height_pos)
+            placed.append({**box, "zone_name": zone_name, "length_pos": length_pos, "width_pos": width_pos, "height_pos": height_pos})
 
     return {"placed": placed, "unplaced_count": len(unplaced)}
 
@@ -796,6 +914,9 @@ def manual_set_status(mission_id, status, timestamp=None):
                 "WHERE mission_id = ?",
                 (status, ts, ts, mission_id),
             )
+            # Same reasoning as _set_terminal_status: leaving Active can skip
+            # the per-delivery cleanup complete_objective() would have done.
+            _conn.execute("DELETE FROM cargo_placements WHERE mission_id = ?", (mission_id,))
         _conn.commit()
 
 
