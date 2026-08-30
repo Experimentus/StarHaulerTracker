@@ -9,8 +9,8 @@ import reference_data  # noqa: E402
 
 class ReferenceLocationNamesTests(unittest.TestCase):
     def test_returns_sorted_unique_names_from_project_star_systems_json(self):
-        # starSystems.json lives at the project root and is maintained by the
-        # player, one star system at a time -- this exercises the real file
+        # starSystems.json is maintained by the player, one star system at a
+        # time -- this exercises the real file
         # rather than a fixture, since the whole point is to read whatever
         # systems the player has actually curated so far.
         names = reference_data.get_reference_location_names()

@@ -431,7 +431,7 @@ def set_objective_skipped(mission_id, objective_id, skipped):
 def get_known_locations():
     """Distinct location names for a searchable pickup-location picker:
     the hand-curated star system location list (starSystems.json, maintained
-    by the player at the project root, one system at a time) plus anything
+    by the player one system at a time) plus anything
     seen in Game.log itself -- real dropoff destinations and the
     pickup/dropoff names in contract titles. The log-derived names are kept
     alongside the reference list because a title/destination string is

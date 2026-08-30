@@ -1,6 +1,6 @@
-"""Static reference data read from the project root (starSystems.json,
-cargoTypes.json, ships.json), reloaded automatically whenever the files
-change on disk.
+"""Static reference data read from this package's own directory
+(starSystems.json, cargoTypes.json, ships.json), reloaded automatically
+whenever the files change on disk.
 
 - starSystems.json: named Star Citizen locations, hand-curated by the player
   system by system (Pyro first) -- {system: {bodies: {...}, locations:
@@ -34,13 +34,13 @@ change on disk.
 import json
 import os
 
-_ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_STAR_SYSTEMS_PATH = os.path.join(_ROOT_DIR, "starSystems.json")
-CARGO_TYPES_PATH = os.path.join(_ROOT_DIR, "cargoTypes.json")
-_SHIPS_PATH = os.path.join(_ROOT_DIR, "ships.json")
-_SHIP_CARGO_GRIDS_PATH = os.path.join(_ROOT_DIR, "shipCargoGrids.json")
-_CONTAINER_FOOTPRINTS_PATH = os.path.join(_ROOT_DIR, "containerFootprints.json")
-_STAR_DISTANCES_PATH = os.path.join(_ROOT_DIR, "starDistances.json")
+_DATA_DIR = os.path.dirname(os.path.abspath(__file__))
+_STAR_SYSTEMS_PATH = os.path.join(_DATA_DIR, "starSystems.json")
+CARGO_TYPES_PATH = os.path.join(_DATA_DIR, "cargoTypes.json")
+_SHIPS_PATH = os.path.join(_DATA_DIR, "ships.json")
+_SHIP_CARGO_GRIDS_PATH = os.path.join(_DATA_DIR, "shipCargoGrids.json")
+_CONTAINER_FOOTPRINTS_PATH = os.path.join(_DATA_DIR, "containerFootprints.json")
+_STAR_DISTANCES_PATH = os.path.join(_DATA_DIR, "starDistances.json")
 
 _caches = {}
 

@@ -114,8 +114,8 @@ class CargoAggregationTests(DatabaseTestCase):
         self.assertEqual(mission["cargo"], "Processed Food")
 
     def test_resolves_cargo_type_id_for_known_commodity(self):
-        # cargoTypes.json (project root) is the reference id list used for
-        # future export -- not shown in the UI, just carried alongside cargo.
+        # cargoTypes.json is the reference id list used for future export --
+        # not shown in the UI, just carried alongside cargo.
         mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
         database.upsert_objective(
             mission_id, "dropoff_a_0", "Dropoff", "Waste", "Somewhere above Pyro V", 0, 10, "2026-01-01T00:00:00Z",
@@ -465,8 +465,8 @@ class KnownLocationsTests(DatabaseTestCase):
         self.assertEqual(locations, sorted(locations))
 
     def test_includes_reference_locations_not_seen_in_log(self):
-        # starSystems.json (project root) covers every curated location in
-        # the systems the player has added, not just ones already visited --
+        # starSystems.json covers every curated location in the systems the
+        # player has added, not just ones already visited --
         # a location that has never appeared in Game.log should still be
         # offered in the picker. This test's DB is empty, so any match can
         # only have come from that reference file, not from mission data.
