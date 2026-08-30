@@ -16,6 +16,12 @@ Not affiliated with Cloud Imperium Games or Roberts Space Industries. Star Citiz
 - Manual reward entry, with session stats (SCU completed, reward totals, aUEC/SCU)
 - Runs entirely on your own PC — no account, no cloud, no telemetry
 
+## Screenshots
+
+| Delivery Route | Cargo Layout | Ships |
+| --- | --- | --- |
+| ![Delivery Route tab](starhaulertracker/img/Delivery%20Route.png) | ![Cargo Layout page](starhaulertracker/img/Cargo%20Layout.png) | ![Ships page](starhaulertracker/img/Ships.png) |
+
 ## Requirements
 
 - Windows
