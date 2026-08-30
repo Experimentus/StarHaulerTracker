@@ -55,8 +55,8 @@ The app tails `Game.log`, parses recognized events (contract acceptance, objecti
 
 ## Data credits
 
-- `options.json` (locations) and `cargoTypes.json` (commodities) are sourced from the [StarCitizenWiki API](https://github.com/StarCitizenWiki/API) (MIT licensed), refreshed automatically about once a day. Game data via that project is community-sourced from the game files.
-- `ships.json` (ship cargo capacities) is maintained by the project author.
+- `cargoTypes.json` (commodities) is sourced from the [StarCitizenWiki API](https://github.com/StarCitizenWiki/API) (MIT licensed), refreshed automatically about once a day. Game data via that project is community-sourced from the game files.
+- `starSystems.json` (hauling-relevant locations, grouped by star system and body) and `ships.json` (ship cargo capacities) are hand-curated and maintained by the project author, one star system at a time.
 
 ## License
 

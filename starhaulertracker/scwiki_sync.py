@@ -1,15 +1,22 @@
-"""Seeds and refreshes options.json/cargoTypes.json from the StarCitizenWiki
-API (https://github.com/StarCitizenWiki/API -- MIT-licensed code; game data
+"""Refreshes cargoTypes.json from the StarCitizenWiki API
+(https://github.com/StarCitizenWiki/API -- MIT-licensed code; game data
 community-sourced from game files, same basis every other Star Citizen
 community tool relies on).
+
+Locations used to be synced the same way (into options.json), but that API
+dump covers every location in the game with no system/body structure --
+mostly irrelevant to hauling and useless for grouping a route by system.
+Locations are now hand-curated instead, one star system at a time, in
+starSystems.json (see reference_data.py) -- this module no longer touches
+that file.
 
 The app must keep working fully offline, so this only ever runs as a
 background refresh: sync_if_stale() is called once at startup, checks a
 timestamp saved in config.json, and does nothing unless more than a day has
 passed. The actual fetch happens on a daemon thread so a slow or unreachable
-API never delays startup. On any failure, the existing local
-options.json/cargoTypes.json snapshot is left untouched -- there is always
-already-good data on disk from the moment the app is first cloned/run.
+API never delays startup. On any failure, the existing local cargoTypes.json
+snapshot is left untouched -- there is always already-good data on disk from
+the moment the app is first cloned/run.
 """
 
 import json
@@ -44,7 +51,6 @@ def sync_if_stale():
 
 def _sync_now():
     try:
-        location_count = _sync_locations()
         commodity_count = _sync_commodities()
     except (urllib.error.URLError, OSError, json.JSONDecodeError, KeyError) as exc:
         print(f"[scwiki_sync] Reference data refresh failed, keeping existing local data: {exc}")
@@ -53,7 +59,7 @@ def _sync_now():
     cfg = config.load_config()
     cfg["reference_data_synced_at"] = time.time()
     config.save_config(cfg)
-    print(f"[scwiki_sync] Synced {location_count} locations and {commodity_count} commodities from star-citizen.wiki")
+    print(f"[scwiki_sync] Synced {commodity_count} commodities from star-citizen.wiki")
 
 
 def _fetch_all_pages(endpoint):
@@ -77,21 +83,6 @@ def _write_json_atomic(path, data):
     with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
     os.replace(tmp_path, path)
-
-
-def _sync_locations():
-    raw = _fetch_all_pages("locations")
-    normalized = [
-        {
-            "name": item["name"],
-            "system": item.get("system"),
-            "type": (item.get("type") or {}).get("name"),
-        }
-        for item in raw
-        if item.get("name")
-    ]
-    _write_json_atomic(reference_data.LOCATIONS_PATH, normalized)
-    return len(normalized)
 
 
 def _sync_commodities():

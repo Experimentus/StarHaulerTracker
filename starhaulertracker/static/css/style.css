@@ -65,6 +65,25 @@ a { color: var(--accent); text-decoration: none; }
 .ship-capacity-readout { color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ship-capacity-readout.over-capacity { color: var(--red); font-weight: 600; }
 
+.start-location-picker select {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); padding: 4px 8px; font-size: 12px; max-width: 200px;
+}
+
+.bank-balance {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  text-decoration: none;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.bank-balance:hover { border-color: var(--text-dim); }
+.bank-balance-label { color: var(--text-dim); }
+.bank-balance-readout { color: var(--accent); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
 .status-indicator {
   display: flex;
   align-items: center;
@@ -81,6 +100,10 @@ a { color: var(--accent); text-decoration: none; }
 .status-indicator[data-status="not_configured"] .status-dot { background: var(--amber); }
 
 main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 60px; }
+/* The Cargo Grid needs real horizontal room (a 20-column zone alone wants
+   ~700px+) that the shared 1180px page cap leaves no room for alongside
+   the manifest -- relaxed only on this page, every other page keeps the cap. */
+body:has(.cargo-layout-toolbar-panel) main { max-width: none; }
 
 .stats-bar {
   display: grid;
@@ -113,6 +136,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 60px; }
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 16px;
 }
+.mission-grid[hidden] { display: none; }
 
 .empty-state { color: var(--text-dim); padding: 40px 0; text-align: center; grid-column: 1 / -1; }
 
@@ -176,6 +200,10 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 60px; }
 .card-section li.done { color: var(--green); }
 .card-section li.pending { color: var(--text); }
 
+.objective-check { margin-right: 4px; font-size: 15px; }
+.objective-check-pending { color: #f1e058; }
+.objective-check-done { color: var(--green); }
+
 .pickup-list li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pickup-main { flex: 1; min-width: 0; }
 .objective-edit-btn, .objective-skip-btn { font-size: 11px; }
@@ -187,7 +215,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 60px; }
   background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
   color: var(--text); padding: 3px 8px; font-size: 12px; flex: 1; min-width: 140px;
 }
-.pickup-location-input.suggested { border-color: var(--amber); color: var(--amber); }
+.pickup-location-input.suggested, .objective-cargo-input.suggested { border-color: var(--amber); color: var(--amber); }
 .objective-cargo-input {
   background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
   color: var(--text); padding: 3px 8px; font-size: 12px; width: 110px;
@@ -294,6 +322,98 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 60px; }
 .ship-status-affordable { color: var(--green); font-weight: 600; }
 .ship-status-need { color: var(--amber); }
 .ship-status-unknown { color: var(--text-dim); }
+
+.history-earnings-panel { max-width: none; margin-bottom: 18px; }
+.history-locations-panel { max-width: none; }
+.history-caveat { color: var(--text-dim); font-size: 12.5px; margin: 0 0 14px; }
+
+.history-toolbar { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+.history-toolbar input[type="text"] {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); padding: 8px 10px; font-size: 13px; flex: 1; min-width: 220px;
+}
+
+.history-table-scroll { overflow-x: auto; }
+.history-earnings-table, .history-locations-table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+.history-earnings-table th, .history-earnings-table td,
+.history-locations-table th, .history-locations-table td {
+  text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border);
+}
+.history-earnings-table th, .history-locations-table th {
+  color: var(--text-dim); font-weight: 600; font-size: 11px; text-transform: uppercase;
+  cursor: pointer; user-select: none;
+}
+.history-earnings-table th:hover, .history-locations-table th:hover { color: var(--text); }
+.history-earnings-table th.sort-asc::after, .history-locations-table th.sort-asc::after { content: ' \25B2'; }
+.history-earnings-table th.sort-desc::after, .history-locations-table th.sort-desc::after { content: ' \25BC'; }
+
+.route-planner-panel { max-width: none; margin-bottom: 18px; }
+.route-planner-controls { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.route-planner-controls label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-dim); }
+.route-planner-controls select {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); padding: 8px 10px; font-size: 13px; min-width: 220px;
+}
+
+.route-unreachable-warning { color: var(--amber); font-size: 13px; margin: 0 0 14px; }
+.route-heuristic-note { color: var(--amber); font-size: 13px; margin: 0 0 14px; }
+.route-total { font-weight: 600; margin-top: 14px; }
+
+.route-stop-list { list-style: decimal; padding-left: 22px; margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.route-stop-header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.route-stop-name { font-weight: 600; }
+.route-stop-distance { color: var(--text-dim); font-size: 12.5px; }
+.route-stop-contracts { margin-top: 4px; color: var(--text-dim); font-size: 13px; }
+.route-stop-contracts div:not(:last-child) { margin-bottom: 4px; }
+.route-stop-type { font-weight: 600; }
+.route-stop-type-pickup { color: var(--green); }
+.route-stop-type-delivery { color: var(--red); }
+
+.cargo-layout-toolbar-panel { max-width: none; padding: 14px 20px; margin-bottom: 18px; }
+.cargo-layout-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cargo-layout-toolbar label { color: var(--text-dim); font-size: 13px; }
+.cargo-layout-toolbar select {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); padding: 6px 10px; font-size: 13px;
+}
+.cargo-layout-status { color: var(--amber); font-size: 13px; }
+
+.cargo-layout-columns { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.cargo-layout-grid-panel { flex: 1 1 auto; min-width: 420px; max-width: none; }
+.cargo-layout-manifest-panel { flex: 0 0 380px; max-width: 380px; }
+
+.cargo-zone { margin-bottom: 22px; overflow-x: auto; }
+.cargo-zone h3 { font-size: 13px; color: var(--text-dim); font-weight: 600; margin: 0 0 8px; }
+.cargo-zone-grid { display: grid; gap: 1px; background: var(--border); width: max-content; }
+.cargo-grid-header {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--text-dim); background: var(--bg-panel);
+}
+.cargo-cell { background: var(--bg); }
+.cargo-cell.drop-ok { background: rgba(76,175,130,0.35); }
+.cargo-cell.drop-bad { background: rgba(217,99,108,0.35); }
+.cargo-box {
+  display: flex; flex-direction: column; position: relative;
+  border: 1px solid rgba(0,0,0,0.4); border-radius: 3px; overflow: hidden;
+}
+.cargo-box-layer {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  border-bottom: 1px solid rgba(0,0,0,0.35); color: #06222c; text-shadow: 0 1px 0 rgba(255,255,255,0.25);
+  font-size: 12px; font-weight: 700; cursor: grab; user-select: none; overflow: hidden;
+}
+.cargo-box-layer:last-child { border-bottom: none; }
+
+.cargo-legend { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.cargo-legend li { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-dim); }
+.cargo-color-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+.cargo-shipment { margin-bottom: 16px; }
+.cargo-shipment-header { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-bottom: 6px; }
+.cargo-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.cargo-box-chip {
+  padding: 5px 10px; border-radius: 6px; color: #06222c; font-size: 12px; font-weight: 600;
+  cursor: grab; user-select: none;
+}
 
 @media (max-width: 900px) {
   .stats-bar { grid-template-columns: repeat(3, 1fr); }

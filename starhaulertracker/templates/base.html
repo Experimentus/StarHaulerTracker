@@ -14,7 +14,9 @@
   </div>
   <nav class="topnav">
     <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' else '' }}">Dashboard</a>
+    <a href="{{ url_for('cargo_layout_page') }}" class="{{ 'active' if request.endpoint == 'cargo_layout_page' else '' }}">Cargo Layout</a>
     <a href="{{ url_for('ships_page') }}" class="{{ 'active' if request.endpoint == 'ships_page' else '' }}">Ships</a>
+    <a href="{{ url_for('history_page') }}" class="{{ 'active' if request.endpoint == 'history_page' else '' }}">History</a>
     <a href="{{ url_for('settings') }}" class="{{ 'active' if request.endpoint == 'settings' else '' }}">Settings</a>
     <a href="{{ url_for('debug_page') }}" class="{{ 'active' if request.endpoint == 'debug_page' else '' }}">Debug</a>
   </nav>
@@ -24,6 +26,15 @@
     </select>
     <span class="ship-capacity-readout" id="ship-capacity-readout">&mdash;</span>
   </div>
+  <div class="start-location-picker" id="start-location-picker">
+    <select id="start-location-select" title="Start location for the Delivery Route tab">
+      <option value="">Start location&hellip;</option>
+    </select>
+  </div>
+  <a class="bank-balance" id="bank-balance-topbar" href="{{ url_for('ships_page') }}" title="Edit on the Ships page">
+    <span class="bank-balance-label">Wallet</span>
+    <span class="bank-balance-readout" id="bank-balance-readout">&mdash;</span>
+  </a>
   <div class="status-indicator" id="watcher-status" data-status="">
     <span class="status-dot"></span>
     <span class="status-text">Connecting&hellip;</span>

@@ -11,9 +11,10 @@
 
 <div class="tabs" role="tablist">
   <button class="tab-btn active" data-tab="active">Active</button>
+  <button class="tab-btn" data-tab="delivery-route">Delivery route</button>
   <button class="tab-btn" data-tab="completed">Completed</button>
-  <button class="tab-btn" data-tab="abandoned">Abandoned</button>
   <button class="tab-btn" data-tab="failed">Failed</button>
+  <button class="tab-btn" data-tab="abandoned">Abandoned</button>
   <span class="tabs-side-info" id="active-reward-total"></span>
 </div>
 
@@ -21,7 +22,23 @@
   <p class="empty-state">Loading missions&hellip;</p>
 </section>
 
+<section class="locations-dashboard" id="locations-dashboard" hidden>
+  <div class="panel route-planner-panel">
+    <h1>Delivery Route</h1>
+    <p class="history-caveat">The shortest order to visit every place your active contracts still need a stop, starting from the location chosen in the top bar.</p>
+    <div class="route-planner-controls">
+      <p class="route-start-readout" id="route-start-readout"></p>
+      <label>End
+        <select id="route-end-select"></select>
+      </label>
+      <button type="button" id="route-calculate-btn" class="action-btn">Calculate Route</button>
+    </div>
+    <div id="route-result"></div>
+  </div>
+</section>
+
 <datalist id="known-locations-list"></datalist>
+<datalist id="known-cargo-list"></datalist>
 
 <template id="mission-card-template">
   <article class="mission-card">

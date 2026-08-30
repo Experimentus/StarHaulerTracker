@@ -41,6 +41,7 @@ function durationText(startIso, endIso) {
 
 function renderMissions() {
   computeContractNumbers();
+  if (currentTab === 'delivery-route') return; // rendered separately, see renderDeliveryRoute()
   const list = missionsData[currentTab] || [];
   grid.innerHTML = '';
   if (list.length === 0) {
@@ -54,6 +55,202 @@ function renderMissions() {
     grid.appendChild(buildCard(mission));
   }
 }
+
+// --- Delivery route tab: computed route across active-contract stops ---
+
+function stopSummary(stop) {
+  // Reuses the same contractNumbers map the mission cards use (computed in
+  // computeContractNumbers() from missionsData.active) so a stop here always
+  // matches the "Contract N" label shown on that contract's card.
+  const number = contractNumbers.get(stop.mission_id);
+  const label = number ? `Contract ${number}` : (stop.display_title || '(untitled contract)');
+  const cargoPart = stop.cargo
+    ? `${stop.cargo}${stop.total_scu != null ? ` (${fmtNumber(stop.total_scu)} SCU)` : ''}`
+    : (stop.total_scu != null ? `${fmtNumber(stop.total_scu)} SCU` : null);
+  return cargoPart ? `${label} — ${cargoPart}` : label;
+}
+
+const ROUTE_END_STORAGE_KEY = 'starhaulertracker.selectedEndLocation';
+
+function getStoredStartLocation() {
+  try { return localStorage.getItem('starhaulertracker.selectedStartLocation') || ''; } catch (e) { return ''; }
+}
+
+function getStoredEndLocation() {
+  try { return localStorage.getItem(ROUTE_END_STORAGE_KEY) || ''; } catch (e) { return ''; }
+}
+
+function setStoredEndLocation(value) {
+  try { localStorage.setItem(ROUTE_END_STORAGE_KEY, value); } catch (e) { /* ignore */ }
+}
+
+function updateRouteStartReadout() {
+  const readout = document.getElementById('route-start-readout');
+  const start = getStoredStartLocation();
+  readout.textContent = start ? `Starting from: ${start}` : 'Choose a start location in the top bar first.';
+}
+
+let routePoints = [];
+
+async function loadDeliveryRoutePoints() {
+  updateRouteStartReadout();
+  if (routePoints.length) return;
+  const endSelect = document.getElementById('route-end-select');
+  try {
+    const res = await fetch('/api/delivery-route/points');
+    routePoints = await res.json();
+    endSelect.innerHTML = '';
+    const fastestOption = document.createElement('option');
+    fastestOption.value = '';
+    fastestOption.textContent = 'Fastest (no fixed end)';
+    endSelect.appendChild(fastestOption);
+    for (const point of routePoints) {
+      const option = document.createElement('option');
+      option.value = point;
+      option.textContent = point;
+      endSelect.appendChild(option);
+    }
+    const savedEnd = getStoredEndLocation();
+    if (savedEnd && routePoints.includes(savedEnd)) {
+      endSelect.value = savedEnd;
+    }
+  } catch (e) {
+    document.getElementById('route-result').innerHTML =
+      '<p class="empty-state">Could not reach the StarHaulerTracker server.</p>';
+  }
+}
+
+// The top bar's start-location picker (shared with the ship picker, see
+// topbar.js) notifies here so the readout and tab stay in sync if it's
+// changed while the Delivery Route tab is open.
+window.onStartLocationChanged = () => {
+  if (currentTab === 'delivery-route') updateRouteStartReadout();
+};
+
+function renderRouteResult(route) {
+  const container = document.getElementById('route-result');
+  container.innerHTML = '';
+
+  if (route.unreachable && route.unreachable.length) {
+    const warning = document.createElement('p');
+    warning.className = 'route-unreachable-warning';
+    warning.textContent =
+      `No known distance for: ${route.unreachable.join(', ')} — left out of the route below.`;
+    container.appendChild(warning);
+  }
+
+  if (!route.order || route.order.length === 0) {
+    const p = document.createElement('p');
+    p.className = 'empty-state';
+    p.textContent = 'No route could be calculated between these points.';
+    container.appendChild(p);
+    return;
+  }
+
+  if (!route.exact) {
+    const note = document.createElement('p');
+    note.className = 'route-heuristic-note';
+    note.textContent =
+      'Too many stops for an exact solve — this route uses a nearest-neighbor approximation and may not be the shortest possible.';
+    container.appendChild(note);
+  }
+
+  const list = document.createElement('ol');
+  list.className = 'route-stop-list';
+  let running = 0;
+  const legByTo = new Map(route.legs.map(leg => [leg.to, leg]));
+  // Only a genuine round trip (start === end) revisits a location -- in that
+  // case alone, a pickup belongs to the departure visit and a delivery to
+  // the return visit, so each is only shown once. Any other route shows
+  // everything at a location's single visit.
+  const isRoundTrip = route.order.length > 1 && route.order[0] === route.order[route.order.length - 1];
+
+  route.order.forEach((location, i) => {
+    const li = document.createElement('li');
+    li.className = 'route-stop';
+
+    const header = document.createElement('div');
+    header.className = 'route-stop-header';
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'route-stop-name';
+    nameSpan.textContent = location;
+    header.appendChild(nameSpan);
+
+    if (i > 0) {
+      const leg = legByTo.get(location);
+      if (leg) {
+        running += leg.distance;
+        const distSpan = document.createElement('span');
+        distSpan.className = 'route-stop-distance';
+        distSpan.textContent = `+${leg.distance.toFixed(2)} ${route.unit} (${running.toFixed(2)} ${route.unit} total)`;
+        header.appendChild(distSpan);
+      }
+    }
+    li.appendChild(header);
+
+    const allStops = route.stops[location] || [];
+    const isFirst = i === 0;
+    const isLast = i === route.order.length - 1;
+    let stops = allStops;
+    if (isFirst && isRoundTrip) stops = stops.filter(s => s.objective_type !== 'delivery');
+    if (isLast && isRoundTrip) stops = stops.filter(s => s.objective_type !== 'pickup');
+    if (stops && stops.length) {
+      const contractsDiv = document.createElement('div');
+      contractsDiv.className = 'route-stop-contracts';
+      for (const stop of stops) {
+        const line = document.createElement('div');
+        const typeSpan = document.createElement('span');
+        typeSpan.className = `route-stop-type route-stop-type-${stop.objective_type}`;
+        typeSpan.textContent = stop.objective_type === 'delivery' ? 'Delivery' : 'Pickup';
+        line.appendChild(typeSpan);
+        line.appendChild(document.createTextNode(` ${stopSummary(stop)}`));
+        contractsDiv.appendChild(line);
+      }
+      li.appendChild(contractsDiv);
+    }
+
+    list.appendChild(li);
+  });
+  container.appendChild(list);
+
+  const totalP = document.createElement('p');
+  totalP.className = 'route-total';
+  totalP.textContent = route.total_distance != null
+    ? `Total distance: ${route.total_distance.toFixed(2)} ${route.unit}`
+    : 'Total distance unknown.';
+  container.appendChild(totalP);
+}
+
+async function calculateRoute() {
+  const start = getStoredStartLocation();
+  const end = document.getElementById('route-end-select').value;
+  const container = document.getElementById('route-result');
+  if (!start) {
+    container.innerHTML = '<p class="empty-state">Choose a start location in the top bar first.</p>';
+    return;
+  }
+  container.innerHTML = '<p class="empty-state">Calculating&hellip;</p>';
+  try {
+    const res = await fetch('/api/delivery-route', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ start, end: end || null }),
+    });
+    const route = await res.json();
+    if (!res.ok) {
+      container.innerHTML = `<p class="empty-state">${route.error || 'Could not calculate a route.'}</p>`;
+      return;
+    }
+    renderRouteResult(route);
+  } catch (e) {
+    container.innerHTML = '<p class="empty-state">Could not reach the StarHaulerTracker server.</p>';
+  }
+}
+
+document.getElementById('route-calculate-btn').addEventListener('click', calculateRoute);
+document.getElementById('route-end-select').addEventListener('change', (e) => {
+  setStoredEndLocation(e.target.value);
+});
 
 function buildCard(mission) {
   const node = template.content.cloneNode(true);
@@ -219,6 +416,25 @@ function suggestedPickupLocation(mission) {
   return names.length === 1 ? names[0] : null;
 }
 
+function suggestedCargo(mission, objectiveType) {
+  // Only safe when the mission has exactly one (non-skipped) Pickup and one
+  // Dropoff -- then there's no ambiguity about which cargo goes with which,
+  // so the other side's cargo name (once known) can be suggested here too.
+  const objectives = (mission.objectives || []).filter(o => !o.skipped);
+  const pickups = objectives.filter(o => o.objective_type === 'Pickup');
+  const dropoffs = objectives.filter(o => o.objective_type !== 'Pickup');
+  if (pickups.length !== 1 || dropoffs.length !== 1) return null;
+  const other = objectiveType === 'Pickup' ? dropoffs[0] : pickups[0];
+  return other.cargo || null;
+}
+
+function appendObjectiveCheck(container, completed) {
+  const check = document.createElement('span');
+  check.className = completed ? 'objective-check objective-check-done' : 'objective-check objective-check-pending';
+  check.textContent = completed ? '✓' : '◇';
+  container.appendChild(check);
+}
+
 function buildPickupRow(li, objective, mission) {
   li.innerHTML = '';
   li.classList.toggle('skipped', !!objective.skipped);
@@ -229,8 +445,10 @@ function buildPickupRow(li, objective, mission) {
   if (objective.skipped) {
     mainLine.textContent = '⊘ Skipped';
   } else {
-    const check = objective.status === 'Completed' ? '✓' : '○';
-    mainLine.textContent = `${check} ${objective.destination || 'Pickup'}`;
+    appendObjectiveCheck(mainLine, objective.status === 'Completed');
+    const cargoSuffix = objective.cargo ? ` — ${objective.cargo}` : '';
+    const scuSuffix = objective.total_scu != null ? `  ${fmtNumber(objective.total_scu)} SCU` : '';
+    mainLine.appendChild(document.createTextNode(`${objective.destination || 'Pickup'}${cargoSuffix}${scuSuffix}`));
   }
   li.appendChild(mainLine);
 
@@ -239,7 +457,8 @@ function buildPickupRow(li, objective, mission) {
     return;
   }
   const suggestion = objective.destination ? null : suggestedPickupLocation(mission);
-  appendEditButton(li, li, objective, missionId, objective.destination ? 'Edit' : 'Set location', suggestion);
+  const cargoSuggestion = objective.cargo ? null : suggestedCargo(mission, 'Pickup');
+  appendEditButton(li, li, objective, missionId, objective.destination ? 'Edit' : 'Set location', suggestion, cargoSuggestion);
   appendSkipButton(li, missionId, objective.objective_id, 'a bugged Pyro contract where all cargo lands at the last pickup');
 }
 
@@ -251,10 +470,11 @@ function buildDeliveryRow(li, objective, mission) {
   if (objective.skipped) {
     mainLine.textContent = '⊘ Skipped';
   } else {
-    const check = objective.status === 'Completed' ? '✓' : '○';
+    appendObjectiveCheck(mainLine, objective.status === 'Completed');
     const scu = objective.total_scu != null ? `${fmtNumber(objective.total_scu)} SCU` : '';
     const dest = objective.destination || '(unknown destination)';
-    mainLine.textContent = `${check} ${dest}  ${scu}`;
+    const cargoPrefix = objective.cargo ? `${objective.cargo} — ` : '';
+    mainLine.appendChild(document.createTextNode(`${cargoPrefix}${dest}  ${scu}`));
   }
   li.appendChild(mainLine);
 
@@ -266,17 +486,18 @@ function buildDeliveryRow(li, objective, mission) {
   appendBreakdownLine(li, boxBreakdownText(objective.total_scu, mission.container_size));
   const actions = document.createElement('div');
   actions.className = 'delivery-actions';
-  appendEditButton(actions, li, objective, mission.mission_id, objective.destination ? 'Edit' : 'Add station');
+  const cargoSuggestion = objective.cargo ? null : suggestedCargo(mission, 'Dropoff');
+  appendEditButton(actions, li, objective, mission.mission_id, objective.destination ? 'Edit' : 'Add station', null, cargoSuggestion);
   appendSkipButton(actions, mission.mission_id, objective.objective_id, "you don't intend to complete this delivery (e.g. only chasing partial rep)");
   li.appendChild(actions);
 }
 
-function appendEditButton(buttonContainer, targetLi, objective, missionId, label, suggestion) {
+function appendEditButton(buttonContainer, targetLi, objective, missionId, label, suggestion, cargoSuggestion) {
   const editBtn = document.createElement('button');
   editBtn.type = 'button';
   editBtn.className = 'link-btn objective-edit-btn';
   editBtn.textContent = label;
-  editBtn.addEventListener('click', () => showLocationInput(targetLi, objective, missionId, suggestion));
+  editBtn.addEventListener('click', () => showLocationInput(targetLi, objective, missionId, suggestion, cargoSuggestion));
   buttonContainer.appendChild(editBtn);
 }
 
@@ -315,7 +536,7 @@ async function setObjectiveSkipped(missionId, objectiveId, skipped) {
   }
 }
 
-function showLocationInput(li, objective, missionId, suggestion) {
+function showLocationInput(li, objective, missionId, suggestion, cargoSuggestion) {
   li.innerHTML = '';
   const isDropoff = objective.objective_type === 'Dropoff';
 
@@ -330,33 +551,39 @@ function showLocationInput(li, objective, missionId, suggestion) {
     locationInput.classList.add('suggested');
   }
 
-  let cargoInput = null;
-  let scuInput = null;
-  if (isDropoff) {
-    // Some contracts never get a "New Objective: Deliver" line for one of
-    // their dropoffs at all (confirmed against real log backups) -- cargo
-    // and SCU are just as unknown as the destination in that case, so let
-    // the player fill in all three together.
-    cargoInput = document.createElement('input');
-    cargoInput.type = 'text';
-    cargoInput.className = 'objective-cargo-input';
-    cargoInput.placeholder = 'Cargo (optional)';
-    cargoInput.value = objective.cargo || '';
-
-    scuInput = document.createElement('input');
-    scuInput.type = 'number';
-    scuInput.className = 'objective-scu-input';
-    scuInput.placeholder = 'SCU';
-    scuInput.min = '0';
-    scuInput.value = objective.total_scu != null ? objective.total_scu : '';
+  // Cargo name is offered on both pickups and dropoffs: Game.log never names
+  // what's picked up at a given station at all, so for pickups this is a
+  // purely manual note the player enters for their own reference (never
+  // affects SCU totals/breakdowns, which only ever come from dropoffs).
+  const cargoInput = document.createElement('input');
+  cargoInput.type = 'text';
+  cargoInput.className = 'objective-cargo-input';
+  cargoInput.setAttribute('list', 'known-cargo-list');
+  cargoInput.placeholder = 'Cargo (optional)';
+  cargoInput.value = objective.cargo || cargoSuggestion || '';
+  if (!objective.cargo && cargoSuggestion) {
+    cargoInput.title = 'Suggested from this mission\'s only other pickup/delivery — confirm with Save, or edit it first';
+    cargoInput.classList.add('suggested');
   }
+
+  // SCU is offered on pickups too, same reasoning as cargo above: purely a
+  // manual note (e.g. "50 SCU picked up here"), stored on the objective but
+  // deliberately excluded from the mission's total_scu so it's never added
+  // on top of the matching dropoff's own SCU (see
+  // _recompute_mission_cargo_totals).
+  const scuInput = document.createElement('input');
+  scuInput.type = 'number';
+  scuInput.className = 'objective-scu-input';
+  scuInput.placeholder = 'SCU';
+  scuInput.min = '0';
+  scuInput.value = objective.total_scu != null ? objective.total_scu : '';
 
   const doSave = () => saveObjectiveLocation(
     missionId,
     objective.objective_id,
     locationInput.value,
-    isDropoff ? cargoInput.value : null,
-    isDropoff ? scuInput.value : null,
+    cargoInput.value,
+    scuInput.value,
   );
 
   const saveBtn = document.createElement('button');
@@ -369,10 +596,8 @@ function showLocationInput(li, objective, missionId, suggestion) {
   const row = document.createElement('div');
   row.className = 'objective-edit-row';
   row.appendChild(locationInput);
-  if (isDropoff) {
-    row.appendChild(cargoInput);
-    row.appendChild(scuInput);
-  }
+  row.appendChild(cargoInput);
+  row.appendChild(scuInput);
   row.appendChild(saveBtn);
   if (objective.destination) {
     const clearBtn = document.createElement('button');
@@ -483,13 +708,29 @@ async function saveReward(missionId, rawValue) {
 
 const STANDARD_CONTAINER_SIZES = [1, 2, 4, 8, 16, 24, 32];
 
+function decomposeIntoStandardBoxes(scu) {
+  // There is no such thing as e.g. a "3 SCU" container in-game -- break a
+  // leftover amount down into real standard sizes (largest-first) instead
+  // of reporting a box size that doesn't actually exist.
+  const sizes = [...STANDARD_CONTAINER_SIZES].sort((a, b) => b - a);
+  const boxes = [];
+  let remaining = scu;
+  for (const size of sizes) {
+    while (remaining >= size) {
+      boxes.push(size);
+      remaining -= size;
+    }
+  }
+  return boxes;
+}
+
 function boxBreakdownText(totalScu, containerSize) {
   if (!totalScu || !containerSize) return '';
   const fullBoxes = Math.floor(totalScu / containerSize);
   const remainder = totalScu % containerSize;
-  if (fullBoxes === 0) return `${remainder} SCU box`;
-  const parts = [`${fullBoxes}×${containerSize} SCU`];
-  if (remainder > 0) parts.push(`${remainder} SCU`);
+  const parts = [];
+  if (fullBoxes > 0) parts.push(`${fullBoxes}×${containerSize} SCU`);
+  for (const size of decomposeIntoStandardBoxes(remainder)) parts.push(`${size} SCU`);
   return parts.join(' + ');
 }
 
@@ -556,6 +797,22 @@ async function refreshKnownLocations() {
   }
 }
 
+async function refreshKnownCargo() {
+  try {
+    const res = await fetch('/api/known-cargo');
+    const cargoNames = await res.json();
+    const datalist = document.getElementById('known-cargo-list');
+    datalist.innerHTML = '';
+    for (const name of cargoNames) {
+      const opt = document.createElement('option');
+      opt.value = name;
+      datalist.appendChild(opt);
+    }
+  } catch (e) {
+    // Known-cargo list is a convenience -- fail silently if unreachable.
+  }
+}
+
 function renderStats(stats) {
   document.getElementById('stat-active').textContent = stats.active_contracts;
   document.getElementById('stat-completed').textContent = stats.completed_contracts;
@@ -596,6 +853,7 @@ async function refreshAll() {
     const status = await statusRes.json();
     setStatus(status.status);
     refreshKnownLocations();
+    refreshKnownCargo();
   } catch (e) {
     setStatus('not_found');
   }
@@ -613,6 +871,7 @@ function connectStream() {
       fetch('/api/stats').then(r => r.json()).then(renderStats).catch(() => {});
       refreshKnownLocations();
       if (window.refreshShipCapacity) window.refreshShipCapacity();
+      if (window.refreshBankBalance) window.refreshBankBalance();
     }
   };
 }
@@ -622,7 +881,16 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentTab = btn.dataset.tab;
-    renderMissions();
+    const isDeliveryRoute = currentTab === 'delivery-route';
+    grid.hidden = isDeliveryRoute;
+    document.getElementById('locations-dashboard').hidden = !isDeliveryRoute;
+    if (isDeliveryRoute) {
+      loadDeliveryRoutePoints().then(() => {
+        if (getStoredStartLocation()) calculateRoute();
+      });
+    } else {
+      renderMissions();
+    }
   });
 });
 

@@ -1,0 +1,32 @@
+[
+  {
+    "ship_id": 104,
+    "ship_name": "Ironclad Assault",
+    "zones": [
+      { "name": "Starboard", "length_start": "A", "length_end": "T", "width_start": "A", "width_end": "F", "height": 6 },
+      { "name": "Port", "length_start": "A", "length_end": "T", "width_start": "H", "width_end": "M", "height": 6 }
+    ]
+  },
+  {
+    "ship_id": 35,
+    "ship_name": "C2 Starlifter",
+    "zones": [
+      { "name": "Front", "length_start": "A", "length_end": "I", "width_start": "B", "width_end": "G", "height": 4 },
+      { "name": "Rear", "length_start": "K", "length_end": "Y", "width_start": "A", "width_end": "H", "height": 4 }
+    ]
+  },
+  {
+    "ship_id": 98,
+    "ship_name": "Hull C",
+    "zones": [
+      { "name": "Front Top", "length_start": "A", "length_end": "L", "width_start": "A", "width_end": "H", "height": 6 },
+      { "name": "Front Bottom", "length_start": "A", "length_end": "L", "width_start": "A", "width_end": "H", "height": 6 },
+      { "name": "Front Starboard", "length_start": "A", "length_end": "L", "width_start": "A", "width_end": "H", "height": 6 },
+      { "name": "Front Port", "length_start": "A", "length_end": "L", "width_start": "A", "width_end": "H", "height": 6 },
+      { "name": "Back Top", "length_start": "A", "length_end": "L", "width_start": "A", "width_end": "H", "height": 6 },
+      { "name": "Back Bottom", "length_start": "A", "length_end": "L", "width_start": "A", "width_end": "H", "height": 6 },
+      { "name": "Back Starboard", "length_start": "A", "length_end": "L", "width_start": "A", "width_end": "H", "height": 6 },
+      { "name": "Back Port", "length_start": "A", "length_end": "L", "width_start": "A", "width_end": "H", "height": 6 }
+    ]
+  }
+]

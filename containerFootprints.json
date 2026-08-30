@@ -1,0 +1,9 @@
+[
+  { "scu": 1, "length": 1, "width": 1, "height": 1 },
+  { "scu": 2, "length": 2, "width": 1, "height": 1 },
+  { "scu": 4, "length": 2, "width": 2, "height": 1 },
+  { "scu": 8, "length": 2, "width": 2, "height": 2 },
+  { "scu": 16, "length": 4, "width": 2, "height": 2 },
+  { "scu": 24, "length": 6, "width": 2, "height": 2 },
+  { "scu": 32, "length": 8, "width": 2, "height": 2 }
+]

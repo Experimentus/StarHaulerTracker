@@ -14,6 +14,7 @@ from flask import Flask, Response, jsonify, redirect, render_template, request, 
 import config
 import database
 import reference_data
+import route_planner
 from log_watcher import STATUS_NOT_CONFIGURED, STATUS_NOT_FOUND, LogWatcher
 from models import MISSION_STATUSES, STATUS_COMPLETED, parse_reward_input
 
@@ -379,14 +380,119 @@ def api_known_locations():
     return jsonify(database.get_known_locations())
 
 
+@app.route("/api/known-cargo")
+def api_known_cargo():
+    return jsonify(reference_data.get_reference_cargo_names())
+
+
 @app.route("/api/ships")
 def api_ships():
     return jsonify(reference_data.get_ships())
 
 
+@app.route("/history")
+def history_page():
+    return render_template("history.html")
+
+
+@app.route("/api/history/earnings")
+def api_history_earnings():
+    return jsonify(database.get_earnings_by_day())
+
+
+@app.route("/api/history/locations")
+def api_history_locations():
+    return jsonify(database.get_location_scu_stats())
+
+
+@app.route("/api/locations")
+def api_locations():
+    return jsonify(database.get_active_travel_locations())
+
+
+@app.route("/api/delivery-route/points")
+def api_delivery_route_points():
+    return jsonify(route_planner.get_travel_points("Pyro"))
+
+
+@app.route("/api/delivery-route", methods=["POST"])
+def api_delivery_route():
+    payload = request.get_json(silent=True) or {}
+    start = payload.get("start")
+    end = payload.get("end") or None
+    if not start:
+        return jsonify({"error": "A start location is required"}), 400
+    return jsonify(route_planner.compute_route("Pyro", start, end))
+
+
 @app.route("/api/cargo-load")
 def api_cargo_load():
     return jsonify({"used_scu": database.get_active_cargo_load()})
+
+
+@app.route("/cargo-layout")
+def cargo_layout_page():
+    return render_template("cargo_layout.html")
+
+
+@app.route("/api/cargo-layout/ships")
+def api_cargo_layout_ships():
+    return jsonify(reference_data.get_ships_with_cargo_grids())
+
+
+@app.route("/api/cargo-layout/<int:ship_id>")
+def api_cargo_layout_state(ship_id):
+    zones = reference_data.get_ship_cargo_grid(ship_id)
+    if zones is None:
+        return jsonify({"error": "This ship has no cargo grid defined yet"}), 404
+    return jsonify(
+        {
+            "zones": zones,
+            "manifest": database.get_cargo_manifest(),
+            "placements": database.get_cargo_placements(ship_id),
+            "footprints": reference_data.get_container_footprints(),
+        }
+    )
+
+
+@app.route("/api/cargo-layout/<int:ship_id>/place", methods=["POST"])
+def api_cargo_layout_place(ship_id):
+    payload = request.get_json(silent=True) or {}
+    required = ("mission_id", "objective_id", "box_index", "box_scu", "zone_name", "length_pos", "width_pos")
+    if any(payload.get(field) is None for field in required):
+        return jsonify({"error": "Missing required field"}), 400
+    result = database.place_cargo_box(
+        ship_id,
+        payload["mission_id"],
+        payload["objective_id"],
+        payload["box_index"],
+        payload["box_scu"],
+        payload["zone_name"],
+        payload["length_pos"],
+        payload["width_pos"],
+        payload.get("height_pos"),
+    )
+    if "error" in result:
+        return jsonify(result), 400
+    return jsonify(result)
+
+
+@app.route("/api/cargo-layout/<int:ship_id>/unplace", methods=["POST"])
+def api_cargo_layout_unplace(ship_id):
+    payload = request.get_json(silent=True) or {}
+    required = ("mission_id", "objective_id", "box_index")
+    if any(payload.get(field) is None for field in required):
+        return jsonify({"error": "Missing required field"}), 400
+    database.remove_cargo_placement(ship_id, payload["mission_id"], payload["objective_id"], payload["box_index"])
+    return jsonify({"ok": True})
+
+
+@app.route("/api/cargo-layout/<int:ship_id>/auto-arrange", methods=["POST"])
+def api_cargo_layout_auto_arrange(ship_id):
+    result = database.auto_arrange_cargo(ship_id)
+    if "error" in result:
+        return jsonify(result), 400
+    return jsonify(result)
 
 
 @app.route("/api/bank-balance", methods=["GET", "POST"])

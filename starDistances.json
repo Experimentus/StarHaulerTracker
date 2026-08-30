@@ -1,0 +1,767 @@
+{
+  "Pyro": {
+    "unit": "Gm",
+    "edges": [
+      {
+        "from": "Terminus",
+        "to": "Ruin Station",
+        "distance": 0
+      },
+      {
+        "from": "Ruin Station",
+        "to": "Rod's Fuel 'N Supplies",
+        "distance": 107.34
+      },
+      {
+        "from": "Bloom",
+        "to": "Orbituary",
+        "distance": 0
+      },
+      {
+        "from": "Endgame",
+        "to": "Nyx Gateway",
+        "distance": 87.78
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Ruin Station",
+        "distance": 85.52
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Checkmate",
+        "distance": 57.72
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Stanton Gateway",
+        "distance": 103.43
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Gaslight",
+        "distance": 32.8
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Megumi Refueling",
+        "distance": 117.1
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Monox",
+        "distance": 49.5
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Orbituary",
+        "distance": 47.66
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Patch City",
+        "distance": 56.0
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Pyro 1",
+        "distance": 43.3
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Pyro V",
+        "distance": 32
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Dudley & Daughters",
+        "distance": 27.8
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Rat's Nest",
+        "distance": 29.6
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Starlight Service Station",
+        "distance": 47.3
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Rod's Fuel 'N Supplies",
+        "distance": 80.6
+      },
+      {
+        "from": "Checkmate",
+        "to": "Dudley & Daughters",
+        "distance": 77.7
+      },
+      {
+        "from": "Checkmate",
+        "to": "Endgame",
+        "distance": 59.93
+      },
+      {
+        "from": "Checkmate",
+        "to": "Gaslight",
+        "distance": 48.38
+      },
+      {
+        "from": "Checkmate",
+        "to": "Megumi Refueling",
+        "distance": 65.41
+      },
+      {
+        "from": "Checkmate",
+        "to": "Monox",
+        "distance": 8.97
+      },
+      {
+        "from": "Checkmate",
+        "to": "Orbituary",
+        "distance": 27.99
+      },
+      {
+        "from": "Checkmate",
+        "to": "Patch City",
+        "distance": 10.12
+      },
+      {
+        "from": "Checkmate",
+        "to": "Pyro 1",
+        "distance": 18.52
+      },
+      {
+        "from": "Checkmate",
+        "to": "Pyro V",
+        "distance": 44.22
+      },
+      {
+        "from": "Checkmate",
+        "to": "Rat's Nest",
+        "distance": 53.23
+      },
+      {
+        "from": "Checkmate",
+        "to": "Ruin Station",
+        "distance": 76.73
+      },
+      {
+        "from": "Checkmate",
+        "to": "Stanton Gateway",
+        "distance": 47.79
+      },
+      {
+        "from": "Checkmate",
+        "to": "Starlight Service Station",
+        "distance": 26.25
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Endgame",
+        "distance": 115.25
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Gaslight",
+        "distance": 60.63
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Megumi Refueling",
+        "distance": 128.37
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Monox",
+        "distance": 70.96
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Orbituary",
+        "distance": 58.5
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Patch City",
+        "distance": 78.75
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Pyro 1",
+        "distance": 60.15
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Pyro V",
+        "distance": 59.85
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Rat's Nest",
+        "distance": 29.07
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Ruin Station",
+        "distance": 78.35
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Stanton Gateway",
+        "distance": 118.53
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Starlight Service Station",
+        "distance": 59.07
+      },
+      {
+        "from": "Endgame",
+        "to": "Gaslight",
+        "distance": 56.51
+      },
+      {
+        "from": "Endgame",
+        "to": "Megumi Refueling",
+        "distance": 108.36
+      },
+      {
+        "from": "Endgame",
+        "to": "Monox",
+        "distance": 58.1
+      },
+      {
+        "from": "Endgame",
+        "to": "Orbituary",
+        "distance": 85.61
+      },
+      {
+        "from": "Endgame",
+        "to": "Patch City",
+        "distance": 50.58
+      },
+      {
+        "from": "Endgame",
+        "to": "Pyro 1",
+        "distance": 73.13
+      },
+      {
+        "from": "Endgame",
+        "to": "Pyro V",
+        "distance": 56.06
+      },
+      {
+        "from": "Endgame",
+        "to": "Rat's Nest",
+        "distance": 101.37
+      },
+      {
+        "from": "Endgame",
+        "to": "Ruin Station",
+        "distance": 136.49
+      },
+      {
+        "from": "Endgame",
+        "to": "Stanton Gateway",
+        "distance": 86.58
+      },
+      {
+        "from": "Endgame",
+        "to": "Starlight Service Station",
+        "distance": 83.8
+      },
+      {
+        "from": "Gaslight",
+        "to": "Megumi Refueling",
+        "distance": 113.8
+      },
+      {
+        "from": "Gaslight",
+        "to": "Monox",
+        "distance": 39.66
+      },
+      {
+        "from": "Gaslight",
+        "to": "Orbituary",
+        "distance": 55.86
+      },
+      {
+        "from": "Gaslight",
+        "to": "Patch City",
+        "distance": 41.28
+      },
+      {
+        "from": "Gaslight",
+        "to": "Pyro 1",
+        "distance": 44.77
+      },
+      {
+        "from": "Gaslight",
+        "to": "Pyro V",
+        "distance": 4.26
+      },
+      {
+        "from": "Gaslight",
+        "to": "Rat's Nest",
+        "distance": 54.99
+      },
+      {
+        "from": "Gaslight",
+        "to": "Ruin Station",
+        "distance": 105.09
+      },
+      {
+        "from": "Gaslight",
+        "to": "Stanton Gateway",
+        "distance": 95.7
+      },
+      {
+        "from": "Gaslight",
+        "to": "Starlight Service Station",
+        "distance": 54.56
+      },
+      {
+        "from": "Megumi Refueling",
+        "to": "Monox",
+        "distance": 74.16
+      },
+      {
+        "from": "Megumi Refueling",
+        "to": "Orbituary",
+        "distance": 70.56
+      },
+      {
+        "from": "Megumi Refueling",
+        "to": "Patch City",
+        "distance": 73.49
+      },
+      {
+        "from": "Megumi Refueling",
+        "to": "Pyro 1",
+        "distance": 74.07
+      },
+      {
+        "from": "Megumi Refueling",
+        "to": "Pyro V",
+        "distance": 109.61
+      },
+      {
+        "from": "Megumi Refueling",
+        "to": "Rat's Nest",
+        "distance": 99.33
+      },
+      {
+        "from": "Megumi Refueling",
+        "to": "Ruin Station",
+        "distance": 78.35
+      },
+      {
+        "from": "Megumi Refueling",
+        "to": "Stanton Gateway",
+        "distance": 21.79
+      },
+      {
+        "from": "Megumi Refueling",
+        "to": "Starlight Service Station",
+        "distance": 70.41
+      },
+      {
+        "from": "Monox",
+        "to": "Orbituary",
+        "distance": 27.51
+      },
+      {
+        "from": "Monox",
+        "to": "Patch City",
+        "distance": 8.6
+      },
+      {
+        "from": "Monox",
+        "to": "Pyro 1",
+        "distance": 15.34
+      },
+      {
+        "from": "Monox",
+        "to": "Pyro V",
+        "distance": 35.45
+      },
+      {
+        "from": "Monox",
+        "to": "Rat's Nest",
+        "distance": 48.38
+      },
+      {
+        "from": "Monox",
+        "to": "Ruin Station",
+        "distance": 78.8
+      },
+      {
+        "from": "Monox",
+        "to": "Stanton Gateway",
+        "distance": 56.77
+      },
+      {
+        "from": "Monox",
+        "to": "Starlight Service Station",
+        "distance": 25.7
+      },
+      {
+        "from": "Orbituary",
+        "to": "Patch City",
+        "distance": 35.45
+      },
+      {
+        "from": "Orbituary",
+        "to": "Pyro 1",
+        "distance": 12.9
+      },
+      {
+        "from": "Orbituary",
+        "to": "Pyro V",
+        "distance": 51.79
+      },
+      {
+        "from": "Orbituary",
+        "to": "Rat's Nest",
+        "distance": 30.12
+      },
+      {
+        "from": "Orbituary",
+        "to": "Ruin Station",
+        "distance": 51.95
+      },
+      {
+        "from": "Orbituary",
+        "to": "Stanton Gateway",
+        "distance": 60.14
+      },
+      {
+        "from": "Orbituary",
+        "to": "Starlight Service Station",
+        "distance": 1.81
+      },
+      {
+        "from": "Patch City",
+        "to": "Pyro 1",
+        "distance": 23.79
+      },
+      {
+        "from": "Patch City",
+        "to": "Pyro V",
+        "distance": 37.34
+      },
+      {
+        "from": "Patch City",
+        "to": "Rat's Nest",
+        "distance": 56.91
+      },
+      {
+        "from": "Patch City",
+        "to": "Ruin Station",
+        "distance": 85.89
+      },
+      {
+        "from": "Patch City",
+        "to": "Stanton Gateway",
+        "distance": 54.52
+      },
+      {
+        "from": "Patch City",
+        "to": "Starlight Service Station",
+        "distance": 33.64
+      },
+      {
+        "from": "Pyro 1",
+        "to": "Pyro V",
+        "distance": 40.56
+      },
+      {
+        "from": "Pyro 1",
+        "to": "Rat's Nest",
+        "distance": 34.73
+      },
+      {
+        "from": "Pyro 1",
+        "to": "Ruin Station",
+        "distance": 64.85
+      },
+      {
+        "from": "Pyro 1",
+        "to": "Stanton Gateway",
+        "distance": 72.24
+      },
+      {
+        "from": "Pyro 1",
+        "to": "Starlight Service Station",
+        "distance": 11.17
+      },
+      {
+        "from": "Pyro V",
+        "to": "Rat's Nest",
+        "distance": 52.27
+      },
+      {
+        "from": "Pyro V",
+        "to": "Ruin Station",
+        "distance": 101.39
+      },
+      {
+        "from": "Pyro V",
+        "to": "Stanton Gateway",
+        "distance": 91.63
+      },
+      {
+        "from": "Pyro V",
+        "to": "Starlight Service Station",
+        "distance": 50.46
+      },
+      {
+        "from": "Rat's Nest",
+        "to": "Ruin Station",
+        "distance": 56.08
+      },
+      {
+        "from": "Rat's Nest",
+        "to": "Stanton Gateway",
+        "distance": 90.24
+      },
+      {
+        "from": "Rat's Nest",
+        "to": "Starlight Service Station",
+        "distance": 30.96
+      },
+      {
+        "from": "Ruin Station",
+        "to": "Stanton Gateway",
+        "distance": 82.67
+      },
+      {
+        "from": "Ruin Station",
+        "to": "Starlight Service Station",
+        "distance": 53.68
+      },
+      {
+        "from": "Stanton Gateway",
+        "to": "Starlight Service Station",
+        "distance": 59.47
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Terminus",
+        "distance": 85.52
+      },
+      {
+        "from": "Checkmate",
+        "to": "Terminus",
+        "distance": 76.73
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Terminus",
+        "distance": 78.35
+      },
+      {
+        "from": "Endgame",
+        "to": "Terminus",
+        "distance": 136.49
+      },
+      {
+        "from": "Gaslight",
+        "to": "Terminus",
+        "distance": 105.09
+      },
+      {
+        "from": "Megumi Refueling",
+        "to": "Terminus",
+        "distance": 78.35
+      },
+      {
+        "from": "Monox",
+        "to": "Terminus",
+        "distance": 78.8
+      },
+      {
+        "from": "Orbituary",
+        "to": "Terminus",
+        "distance": 51.95
+      },
+      {
+        "from": "Patch City",
+        "to": "Terminus",
+        "distance": 85.89
+      },
+      {
+        "from": "Pyro 1",
+        "to": "Terminus",
+        "distance": 64.85
+      },
+      {
+        "from": "Pyro V",
+        "to": "Terminus",
+        "distance": 101.39
+      },
+      {
+        "from": "Rat's Nest",
+        "to": "Terminus",
+        "distance": 56.08
+      },
+      {
+        "from": "Terminus",
+        "to": "Stanton Gateway",
+        "distance": 82.67
+      },
+      {
+        "from": "Terminus",
+        "to": "Starlight Service Station",
+        "distance": 53.68
+      },
+      {
+        "from": "Nyx Gateway",
+        "to": "Bloom",
+        "distance": 47.66
+      },
+      {
+        "from": "Checkmate",
+        "to": "Bloom",
+        "distance": 27.99
+      },
+      {
+        "from": "Dudley & Daughters",
+        "to": "Bloom",
+        "distance": 58.5
+      },
+      {
+        "from": "Endgame",
+        "to": "Bloom",
+        "distance": 85.61
+      },
+      {
+        "from": "Gaslight",
+        "to": "Bloom",
+        "distance": 55.86
+      },
+      {
+        "from": "Megumi Refueling",
+        "to": "Bloom",
+        "distance": 70.56
+      },
+      {
+        "from": "Monox",
+        "to": "Bloom",
+        "distance": 27.51
+      },
+      {
+        "from": "Bloom",
+        "to": "Patch City",
+        "distance": 35.45
+      },
+      {
+        "from": "Bloom",
+        "to": "Pyro 1",
+        "distance": 12.9
+      },
+      {
+        "from": "Bloom",
+        "to": "Pyro V",
+        "distance": 51.79
+      },
+      {
+        "from": "Bloom",
+        "to": "Rat's Nest",
+        "distance": 30.12
+      },
+      {
+        "from": "Bloom",
+        "to": "Ruin Station",
+        "distance": 51.95
+      },
+      {
+        "from": "Bloom",
+        "to": "Stanton Gateway",
+        "distance": 60.14
+      },
+      {
+        "from": "Bloom",
+        "to": "Starlight Service Station",
+        "distance": 1.81
+      },
+      {
+        "from": "Bloom",
+        "to": "Terminus",
+        "distance": 51.95
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Checkmate",
+        "distance": 32.5
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Endgame",
+        "distance": 34.5
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Gaslight",
+        "distance": 58
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Megumi Refueling",
+        "distance": 74
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Monox",
+        "distance": 35.4
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Orbituary",
+        "distance": 60.5
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Patch City",
+        "distance": 26.9
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Terminus",
+        "distance": 107.6
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Pyro 1",
+        "distance": 50.1
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Pyro V",
+        "distance": 55.2
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Rat's Nest",
+        "distance": 83.3
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Stanton Gateway",
+        "distance": 52.3
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Starlight Service Station",
+        "distance": 58.7
+      },
+      {
+        "from": "Rod's Fuel 'N Supplies",
+        "to": "Dudley & Daughters",
+        "distance": 104.9
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel cargo-layout-toolbar-panel">
+  <div class="cargo-layout-toolbar">
+    <label for="cargo-ship-select">Ship</label>
+    <select id="cargo-ship-select">
+      <option value="">Choose a ship&hellip;</option>
+    </select>
+    <button type="button" id="cargo-auto-arrange-btn" class="action-btn" disabled>Auto Arrange</button>
+    <span class="cargo-layout-status" id="cargo-layout-status"></span>
+  </div>
+</section>
+
+<div class="cargo-layout-columns">
+  <section class="panel cargo-layout-grid-panel">
+    <h1>Cargo Grid</h1>
+    <div id="cargo-zones"><p class="empty-state">Choose a ship to see its cargo grid.</p></div>
+  </section>
+
+  <section class="panel cargo-layout-manifest-panel">
+    <h1>Manifest</h1>
+    <p class="history-caveat">
+      Only deliveries with a container size set on the dashboard can be broken into boxes and placed here.
+    </p>
+    <ul class="cargo-legend" id="cargo-legend"></ul>
+    <div id="cargo-unplaced-list"><p class="empty-state">No cargo to place.</p></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cargo_layout.js') }}"></script>
+{% endblock %}

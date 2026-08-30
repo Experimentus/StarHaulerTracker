@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel history-earnings-panel">
+  <h1>Earnings over time</h1>
+  <div class="history-table-scroll">
+    <table class="history-earnings-table">
+      <thead>
+        <tr>
+          <th data-sort="day" class="sort-desc">Day</th>
+          <th data-sort="contracts_completed">Contracts</th>
+          <th data-sort="scu_delivered">SCU Delivered</th>
+          <th data-sort="reward_total">Total Reward</th>
+          <th data-sort="auec_per_scu">aUEC / SCU</th>
+        </tr>
+      </thead>
+      <tbody id="history-earnings-table-body">
+        <tr><td colspan="5" class="empty-state">Loading&hellip;</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel history-locations-panel">
+  <h1>SCU per location</h1>
+  <p class="history-caveat">
+    "SCU picked up" only includes contracts with exactly one pickup location on record.
+    Contracts with no pickup location set, or with two or more pickups, can't be attributed
+    to a single location and are left out of that column entirely.
+  </p>
+  <div class="history-toolbar">
+    <input type="text" id="history-locations-search" placeholder="Search locations&hellip;" spellcheck="false">
+  </div>
+  <div class="history-table-scroll">
+    <table class="history-locations-table">
+      <thead>
+        <tr>
+          <th data-sort="location">Location</th>
+          <th data-sort="delivered_scu" class="sort-desc">SCU Delivered</th>
+          <th data-sort="picked_up_scu">SCU Picked Up</th>
+        </tr>
+      </thead>
+      <tbody id="history-locations-table-body">
+        <tr><td colspan="3" class="empty-state">Loading&hellip;</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+{% endblock %}

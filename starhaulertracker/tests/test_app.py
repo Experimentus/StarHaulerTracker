@@ -81,6 +81,153 @@ class ShipsPageTests(unittest.TestCase):
         self.assertIn(b"ships-table-body", res.data)
 
 
+class HistoryPageTests(unittest.TestCase):
+    def test_history_page_renders(self):
+        client = app_module.app.test_client()
+        res = client.get("/history")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn(b"history-earnings-table-body", res.data)
+        self.assertIn(b"history-locations-table-body", res.data)
+
+
+class HistoryApiTests(unittest.TestCase):
+    def test_api_history_earnings_returns_a_list(self):
+        client = app_module.app.test_client()
+        res = client.get("/api/history/earnings")
+        self.assertEqual(res.status_code, 200)
+        self.assertIsInstance(res.get_json(), list)
+
+    def test_api_history_locations_returns_a_list(self):
+        client = app_module.app.test_client()
+        res = client.get("/api/history/locations")
+        self.assertEqual(res.status_code, 200)
+        self.assertIsInstance(res.get_json(), list)
+
+
+class LocationsPageTests(unittest.TestCase):
+    def test_dashboard_includes_the_delivery_route_calculator(self):
+        # Moved from a standalone /locations page into a Dashboard tab, then
+        # from static tables into a route calculator. Start is chosen once in
+        # the top bar (base.html), not re-picked on this tab.
+        client = app_module.app.test_client()
+        res = client.get("/")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn(b"route-start-readout", res.data)
+        self.assertIn(b"route-end-select", res.data)
+        self.assertIn(b"route-calculate-btn", res.data)
+
+    def test_base_layout_includes_the_top_bar_start_location_picker(self):
+        client = app_module.app.test_client()
+        res = client.get("/")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn(b"start-location-select", res.data)
+
+    def test_api_locations_returns_pickups_and_deliveries(self):
+        client = app_module.app.test_client()
+        res = client.get("/api/locations")
+        self.assertEqual(res.status_code, 200)
+        data = res.get_json()
+        self.assertIn("pickups", data)
+        self.assertIn("deliveries", data)
+
+
+class DeliveryRouteApiTests(unittest.TestCase):
+    def test_points_returns_a_sorted_list_including_a_known_pyro_location(self):
+        client = app_module.app.test_client()
+        res = client.get("/api/delivery-route/points")
+        self.assertEqual(res.status_code, 200)
+        points = res.get_json()
+        self.assertIsInstance(points, list)
+        self.assertIn("Ruin Station", points)
+        self.assertEqual(points, sorted(points))
+
+    def test_missing_start_is_rejected(self):
+        client = app_module.app.test_client()
+        res = client.post("/api/delivery-route", json={"end": "Orbituary"})
+        self.assertEqual(res.status_code, 400)
+
+    def test_missing_end_is_allowed_and_finds_its_own_fastest_end(self):
+        client = app_module.app.test_client()
+        res = client.post("/api/delivery-route", json={"start": "Ruin Station"})
+        self.assertEqual(res.status_code, 200)
+        data = res.get_json()
+        self.assertEqual(data["order"][0], "Ruin Station")
+
+    def test_route_between_two_known_points_returns_a_total_distance(self):
+        # This test module shares one live database across its whole suite,
+        # so other tests' active missions may already contribute required
+        # stops here -- assert shape, not an exact total (that's covered by
+        # the isolated regression fixtures in test_route_planner.py).
+        client = app_module.app.test_client()
+        res = client.post("/api/delivery-route", json={"start": "Ruin Station", "end": "Orbituary"})
+        self.assertEqual(res.status_code, 200)
+        data = res.get_json()
+        self.assertEqual(data["order"][0], "Ruin Station")
+        self.assertEqual(data["order"][-1], "Orbituary")
+        self.assertIn("total_distance", data)
+        self.assertIn("unreachable", data)
+
+
+class CargoLayoutTests(unittest.TestCase):
+    SHIP_ID = 104  # Ironclad Assault -- real ship with a defined cargo grid
+
+    def test_cargo_layout_page_renders(self):
+        client = app_module.app.test_client()
+        res = client.get("/cargo-layout")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn(b"cargo-zones", res.data)
+
+    def test_api_ships_returns_only_ships_with_a_cargo_grid(self):
+        client = app_module.app.test_client()
+        res = client.get("/api/cargo-layout/ships")
+        self.assertEqual(res.status_code, 200)
+        ids = {s["id"] for s in res.get_json()}
+        self.assertIn(self.SHIP_ID, ids)
+
+    def test_api_state_returns_zones_manifest_placements_footprints(self):
+        client = app_module.app.test_client()
+        res = client.get(f"/api/cargo-layout/{self.SHIP_ID}")
+        self.assertEqual(res.status_code, 200)
+        data = res.get_json()
+        for key in ("zones", "manifest", "placements", "footprints"):
+            self.assertIn(key, data)
+
+    def test_api_state_404s_for_a_ship_with_no_cargo_grid(self):
+        client = app_module.app.test_client()
+        # id 1 is not one of the ships with a defined cargo grid.
+        res = client.get("/api/cargo-layout/1")
+        self.assertEqual(res.status_code, 404)
+
+    def test_place_and_unplace_round_trip(self):
+        mission_id = "dddddddd-2222-2222-2222-222222222222"
+        database.upsert_mission_accepted(mission_id, "Title", "Member", "M", "A -> B", "2026-01-01T00:00:00Z")
+        database.upsert_objective(mission_id, "dropoff_a_0", "Dropoff", "Waste", "Endgame", 0, 8, "2026-01-01T00:00:00Z")
+        database.set_container_size(mission_id, 8)
+
+        client = app_module.app.test_client()
+        res = client.post(
+            f"/api/cargo-layout/{self.SHIP_ID}/place",
+            json={
+                "mission_id": mission_id, "objective_id": "dropoff_a_0", "box_index": 0,
+                "box_scu": 8, "zone_name": "Starboard", "length_pos": "A", "width_pos": "A",
+            },
+        )
+        self.assertEqual(res.status_code, 200)
+
+        res = client.post(
+            f"/api/cargo-layout/{self.SHIP_ID}/unplace",
+            json={"mission_id": mission_id, "objective_id": "dropoff_a_0", "box_index": 0},
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(database.get_cargo_placements(self.SHIP_ID), [])
+
+    def test_auto_arrange_returns_200(self):
+        client = app_module.app.test_client()
+        res = client.post(f"/api/cargo-layout/{self.SHIP_ID}/auto-arrange")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("placed", res.get_json())
+
+
 class RewardCorrelationTests(unittest.TestCase):
     """dispatch_event()'s FIFO pairing of "Contract Complete" (real
     mission_id) with the "Awarded X aUEC" that follows (null mission_id) --

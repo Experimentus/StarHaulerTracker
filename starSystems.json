@@ -1,0 +1,72 @@
+{
+  "Pyro": {
+    "bodies": {
+      "Pyro 1": { "kind": "planet" },
+      "Monox": { "kind": "planet" },
+      "Bloom": { "kind": "planet" },
+      "Pyro IV": { "kind": "planet" },
+      "Pyro V": { "kind": "planet" },
+      "Terminus": { "kind": "planet" },
+      "Ignis": { "kind": "moon", "orbits": "Pyro V" },
+      "Vatra": { "kind": "moon", "orbits": "Pyro V" },
+      "Adir": { "kind": "moon", "orbits": "Pyro V" },
+      "Fairo": { "kind": "moon" },
+      "Fuego": { "kind": "moon" },
+      "Vuur": { "kind": "moon" }
+    },
+    "locations": [
+      { "name": "Ruin Station", "type": "station" },
+      { "name": "Orbituary", "type": "station" },
+      { "name": "Patch City", "type": "station" },
+      { "name": "Starlight Service Station", "type": "station" },
+      { "name": "Checkmate", "type": "station" },
+      { "name": "Rod's Fuel 'N Supplies", "type": "station" },
+      { "name": "Endgame", "type": "station" },
+      { "name": "Dudley & Daughters", "type": "station" },
+      { "name": "Rat's Nest", "type": "station" },
+      { "name": "Megumi Refueling", "type": "station" },
+      { "name": "Gaslight", "type": "station" },
+      { "name": "Stanton Gateway", "type": "jump_point" },
+      { "name": "Nyx Gateway", "type": "jump_point" },
+
+      { "name": "Stags Rut", "type": "outpost", "body": "Pyro 1" },
+      { "name": "Rsutville", "type": "salvage_yard", "body": "Pyro 1" },
+
+      { "name": "Arid Reach", "type": "outpost", "body": "Monox" },
+      { "name": "Jacksons Swap", "type": "outpost", "body": "Monox" },
+      { "name": "Yangs Place", "type": "mining_outpost", "body": "Monox" },
+      { "name": "Ostlers Claim", "type": "mining_outpost", "body": "Monox" },
+      { "name": "Last Ditch", "type": "mining_outpost", "body": "Monox" },
+      { "name": "Sunset Mesa", "type": "salvage_yard", "body": "Monox" },
+
+      { "name": "Narenas Rest", "type": "outpost", "body": "Bloom" },
+      { "name": "The Golden Riviera", "type": "outpost", "body": "Bloom" },
+      { "name": "Frigid Knot", "type": "outpost", "body": "Bloom" },
+      { "name": "ShadowFall", "type": "outpost", "body": "Bloom" },
+      { "name": "Windfall", "type": "salvage_yard", "body": "Bloom" },
+      { "name": "The Yard", "type": "farming_outpost", "body": "Bloom" },
+      { "name": "Shepherds Rest", "type": "farming_outpost", "body": "Bloom" },
+      { "name": "Cravers Ridge", "type": "mining_outpost", "body": "Bloom" },
+      { "name": "Bueno Ravine", "type": "mining_outpost", "body": "Bloom" },
+
+      { "name": "Fallow Field", "type": "outpost", "body": "Pyro IV" },
+      { "name": "Goners Deal", "type": "outpost", "body": "Pyro IV" },
+      { "name": "Sacrens Plot", "type": "outpost", "body": "Pyro IV" },
+      { "name": "Chawlas Breach", "type": "salvage_yard", "body": "Pyro IV" },
+
+      { "name": "Rough Landing", "type": "outpost", "body": "Terminus" },
+      { "name": "Blackrock Exchange", "type": "outpost", "body": "Terminus" },
+      { "name": "Canard View", "type": "outpost", "body": "Terminus" },
+      { "name": "Stonetree", "type": "outpost", "body": "Terminus" },
+      { "name": "Scrapers Turn", "type": "farming_outpost", "body": "Terminus" },
+      { "name": "Bullocks Reach", "type": "farming_outpost", "body": "Terminus" },
+      { "name": "Kinder Plots", "type": "farming_outpost", "body": "Terminus" },
+      { "name": "Last Landings", "type": "salvage_yard", "body": "Terminus" },
+
+      { "name": "Ashland", "type": "outpost", "body": "Ignis" },
+      { "name": "Kabirs Post", "type": "outpost", "body": "Ignis" },
+      { "name": "Seers Canyon", "type": "salvage_yard", "body": "Vatra" },
+      { "name": "Prophets Peak", "type": "outpost", "body": "Adir" }
+    ]
+  }
+}

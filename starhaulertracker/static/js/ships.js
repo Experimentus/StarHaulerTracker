@@ -48,7 +48,7 @@ function renderStatusCell(ship) {
     return { text: 'Price unknown', cls: 'ship-status-unknown' };
   }
   if (bankBalance == null) {
-    return { text: 'Enter bank balance', cls: 'ship-status-unknown' };
+    return { text: 'Enter wallet balance', cls: 'ship-status-unknown' };
   }
   if (bankBalance >= ship.price) {
     return { text: '✓ Affordable', cls: 'ship-status-affordable' };
@@ -149,12 +149,13 @@ async function saveBankBalance() {
     });
     const data = await res.json();
     if (!res.ok) {
-      alert(data.error || 'Could not save bank balance.');
+      alert(data.error || 'Could not save wallet balance.');
       return;
     }
     bankBalance = data.bank_balance;
     if (bankBalance != null) input.value = fmtNumber(bankBalance);
     render();
+    if (window.refreshBankBalance) window.refreshBankBalance();
     const confirm = document.getElementById('bank-balance-saved');
     confirm.hidden = false;
     setTimeout(() => { confirm.hidden = true; }, 2000);

@@ -11,8 +11,21 @@ import sqlite3
 import threading
 from datetime import datetime, timezone
 
-from models import STATUS_ACTIVE, STATUS_COMPLETED, STATUS_ABANDONED, STATUS_FAILED, classify_objective_type
-from reference_data import resolve_cargo_type_id
+from models import (
+    STATUS_ACTIVE,
+    STATUS_COMPLETED,
+    STATUS_ABANDONED,
+    STATUS_FAILED,
+    OBJECTIVE_TYPE_PICKUP,
+    OBJECTIVE_TYPE_DROPOFF,
+    classify_objective_type,
+)
+from reference_data import (
+    resolve_cargo_type_id,
+    get_ship_cargo_grid,
+    resolve_container_footprint,
+    get_container_footprints,
+)
 
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS missions (
@@ -57,8 +70,23 @@ CREATE TABLE IF NOT EXISTS objectives (
     PRIMARY KEY (mission_id, objective_id)
 );
 
+CREATE TABLE IF NOT EXISTS cargo_placements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ship_id INTEGER NOT NULL,
+    mission_id TEXT NOT NULL,
+    objective_id TEXT NOT NULL,
+    box_index INTEGER NOT NULL,
+    box_scu INTEGER NOT NULL,
+    zone_name TEXT NOT NULL,
+    length_pos TEXT NOT NULL,
+    width_pos TEXT NOT NULL,
+    height_pos INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(mission_id, objective_id, box_index)
+);
+
 CREATE INDEX IF NOT EXISTS idx_objectives_mission ON objectives(mission_id);
 CREATE INDEX IF NOT EXISTS idx_missions_status ON missions(status);
+CREATE INDEX IF NOT EXISTS idx_cargo_placements_ship ON cargo_placements(ship_id);
 """
 
 _lock = threading.RLock()
@@ -253,18 +281,28 @@ def complete_objective(mission_id, objective_id, timestamp=None):
             (mission_id, objective_id, classify_objective_type(objective_id), ts),
         )
         _conn.execute("UPDATE missions SET last_seen_at = ? WHERE mission_id = ?", (ts, mission_id))
+        # Delivered cargo has left the ship -- a stale Cargo Layout placement
+        # for it would keep showing space as used that's actually free now.
+        _conn.execute(
+            "DELETE FROM cargo_placements WHERE mission_id = ? AND objective_id = ?", (mission_id, objective_id)
+        )
         _conn.commit()
 
 
 def _recompute_mission_cargo_totals(mission_id):
-    """Mission total_scu/cargo are derived from objective records, never from
-    the contract title (handoff doc section 6/22) -- summed per distinct
-    objective_id so repeated progress updates never double count."""
+    """Mission total_scu/cargo are derived from Dropoff objective records
+    only, never from the contract title (handoff doc section 6/22) --
+    summed per distinct objective_id so repeated progress updates never
+    double count. Pickup objectives can also carry a manually-entered
+    cargo/total_scu (a free-form note for the player, e.g. "Tungsten, 50
+    SCU picked up here") -- deliberately excluded here, since a pickup and
+    its matching dropoff naturally share the same cargo name and would
+    otherwise double the total the moment both are filled in."""
     rows = _conn.execute(
         "SELECT cargo, SUM(total_scu) AS scu FROM objectives "
-        "WHERE mission_id = ? AND total_scu IS NOT NULL AND cargo IS NOT NULL AND cargo != '' "
+        "WHERE mission_id = ? AND objective_type = ? AND total_scu IS NOT NULL AND cargo IS NOT NULL AND cargo != '' "
         "GROUP BY cargo",
-        (mission_id,),
+        (mission_id, OBJECTIVE_TYPE_DROPOFF),
     ).fetchall()
     total = sum(r["scu"] or 0 for r in rows)
     cargo_types = ", ".join(r["cargo"] for r in rows)
@@ -351,8 +389,12 @@ def set_objective_location(mission_id, objective_id, location, cargo=None, total
     (confirmed on real Pyro missions) never get a "New Objective: Deliver"
     notification for one or more of their dropoffs at all -- Game.log has
     genuinely nothing to parse there, not something a code fix can recover.
-    cargo/total_scu are optional and only meaningful for Dropoff objectives;
-    when given, they also feed into the mission's cargo/SCU totals."""
+    cargo/total_scu are optional. On a Dropoff objective they feed into the
+    mission's cargo/SCU totals (see _recompute_mission_cargo_totals); on a
+    Pickup objective they're stored the same way but deliberately excluded
+    from those totals -- purely a manual note for the player (e.g. what and
+    how much was picked up at that station), never double-counted against
+    the matching dropoff's SCU."""
     with _lock:
         if cargo is not None or total_scu is not None:
             cargo_type_id = resolve_cargo_type_id(cargo) if cargo else None
@@ -388,12 +430,13 @@ def set_objective_skipped(mission_id, objective_id, skipped):
 
 def get_known_locations():
     """Distinct location names for a searchable pickup-location picker:
-    the canonical Star Citizen location list (options.json, maintained by the
-    player at the project root) plus anything seen in Game.log itself --
-    real dropoff destinations and the pickup/dropoff names in contract
-    titles. The log-derived names are kept alongside the reference list
-    because a title/destination string is sometimes phrased differently
-    from the canonical name and is still worth offering as-is."""
+    the hand-curated star system location list (starSystems.json, maintained
+    by the player at the project root, one system at a time) plus anything
+    seen in Game.log itself -- real dropoff destinations and the
+    pickup/dropoff names in contract titles. The log-derived names are kept
+    alongside the reference list because a title/destination string is
+    sometimes phrased differently from the canonical name and is still
+    worth offering as-is."""
     from reference_data import get_reference_location_names
 
     with _lock:
@@ -433,6 +476,263 @@ def get_active_cargo_load():
     return row["total"] or 0
 
 
+def _letter_range(start, end):
+    return [chr(c) for c in range(ord(start), ord(end) + 1)]
+
+
+def _decompose_into_standard_boxes(scu):
+    """Break an arbitrary SCU amount down into real standard container
+    sizes (1/2/4/8/16/24/32), largest-first -- e.g. 3 SCU becomes [2, 1],
+    never a fabricated "3 SCU box" that doesn't exist in-game. Since 1 SCU
+    is always among the standard sizes, this always sums to exactly scu."""
+    sizes = sorted((f["scu"] for f in get_container_footprints()), reverse=True)
+    boxes = []
+    remaining = scu
+    for size in sizes:
+        while remaining >= size:
+            boxes.append(size)
+            remaining -= size
+    return boxes
+
+
+def get_cargo_manifest():
+    """One row per physical box still needing to be hauled -- each
+    qualifying Dropoff objective's total_scu split into boxes using the
+    mission's chosen container_size (same math as the dashboard's
+    boxBreakdownText box-breakdown line: full container_size-sized boxes,
+    plus whatever's left over). The Container size dropdown only ever
+    offers real standard sizes (1/2/4/8/16/24/32 SCU), so every full box is
+    already a real container -- but a leftover remainder (e.g. 20 SCU / 8
+    SCU container = 2 full boxes + 4 left over) is not itself a real
+    container size in general, so it's decomposed into real standard sizes
+    too (see _decompose_into_standard_boxes) rather than placed on the grid
+    as a box that doesn't actually exist. Mirrors get_active_cargo_load's
+    exact filter -- Active, non-dismissed missions, objectives not yet
+    Completed -- since this is the same "cargo still on the ship" set, just
+    broken into placeable units for the Cargo Layout page. A dropoff
+    without container_size set can't be split into boxes, so it's skipped
+    entirely rather than guessed at."""
+    with _lock:
+        rows = _conn.execute(
+            "SELECT o.mission_id AS mission_id, o.objective_id AS objective_id, o.cargo AS cargo, "
+            "o.total_scu AS total_scu, o.destination AS destination, "
+            "m.display_title AS display_title, m.container_size AS container_size "
+            "FROM objectives o JOIN missions m ON m.mission_id = o.mission_id "
+            "WHERE m.status = ? AND m.dismissed = 0 AND o.status != 'Completed' "
+            "AND o.total_scu IS NOT NULL AND o.objective_type = ? "
+            "ORDER BY o.mission_id, o.objective_id",
+            (STATUS_ACTIVE, OBJECTIVE_TYPE_DROPOFF),
+        ).fetchall()
+
+    boxes = []
+    for r in rows:
+        container_size = r["container_size"]
+        if not container_size:
+            continue
+        total_scu = r["total_scu"]
+        full_boxes = total_scu // container_size
+        remainder = total_scu % container_size
+        box_scus = [container_size] * full_boxes
+        if remainder > 0:
+            box_scus.extend(_decompose_into_standard_boxes(remainder))
+        for box_index, box_scu in enumerate(box_scus):
+            boxes.append(
+                {
+                    "mission_id": r["mission_id"],
+                    "objective_id": r["objective_id"],
+                    "box_index": box_index,
+                    "box_scu": box_scu,
+                    "display_title": r["display_title"],
+                    "destination": r["destination"],
+                    "cargo": r["cargo"],
+                }
+            )
+    return boxes
+
+
+def get_cargo_placements(ship_id):
+    with _lock:
+        rows = _conn.execute(
+            "SELECT * FROM cargo_placements WHERE ship_id = ? ORDER BY id", (ship_id,)
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def _placement_stack_heights(ship_id, exclude=None):
+    """{(zone_name, length_pos, width_pos): height already occupied} across
+    every current placement for this ship, optionally excluding one box
+    (its own prior placement, when re-placing/moving it). Covers every cell
+    each placement's footprint actually spans -- not just its anchor cell --
+    so a box whose far side reaches into a neighboring cell is still
+    correctly seen as occupying it."""
+    with _lock:
+        rows = _conn.execute(
+            "SELECT mission_id, objective_id, box_index, box_scu, zone_name, length_pos, width_pos, height_pos "
+            "FROM cargo_placements WHERE ship_id = ?",
+            (ship_id,),
+        ).fetchall()
+
+    stack_heights = {}
+    for row in rows:
+        if exclude and (row["mission_id"], row["objective_id"], row["box_index"]) == exclude:
+            continue
+        footprint = resolve_container_footprint(row["box_scu"])
+        if footprint is None:
+            continue
+        top = (row["height_pos"] or 0) + footprint["height"]
+        length_start = row["length_pos"]
+        width_start = row["width_pos"]
+        for dl in range(footprint["length"]):
+            length_pos = chr(ord(length_start) + dl)
+            for dw in range(footprint["width"]):
+                width_pos = chr(ord(width_start) + dw)
+                key = (row["zone_name"], length_pos, width_pos)
+                stack_heights[key] = max(stack_heights.get(key, 0), top)
+    return stack_heights
+
+
+def place_cargo_box(ship_id, mission_id, objective_id, box_index, box_scu, zone_name, length_pos, width_pos, height_pos=None):
+    """Validates the box's real footprint (see resolve_container_footprint)
+    fits inside the named zone's bounds, and that every floor cell it covers
+    has enough remaining height clearance alongside whatever's already
+    placed there -- then upserts. height_pos, when omitted, is computed as
+    the lowest level that clears every covered cell (boxes stack directly on
+    what's already there, never floating with a gap beneath). Returns
+    {"error": ...} on any validation failure -- never silently clips or
+    overlaps a box into a space it doesn't fit."""
+    zones = get_ship_cargo_grid(ship_id)
+    if not zones:
+        return {"error": "Unknown ship or ship has no cargo grid defined"}
+    zone = next((z for z in zones if z["name"] == zone_name), None)
+    if zone is None:
+        return {"error": f"Unknown zone: {zone_name}"}
+
+    footprint = resolve_container_footprint(box_scu)
+    if footprint is None:
+        return {"error": "No container footprint data available"}
+
+    length_range = _letter_range(zone["length_start"], zone["length_end"])
+    width_range = _letter_range(zone["width_start"], zone["width_end"])
+    if length_pos not in length_range or width_pos not in width_range:
+        return {"error": "Position outside zone bounds"}
+    l_start = length_range.index(length_pos)
+    w_start = width_range.index(width_pos)
+    if l_start + footprint["length"] > len(length_range) or w_start + footprint["width"] > len(width_range):
+        return {"error": "Box does not fit within zone bounds at this position"}
+
+    covered_cells = [
+        (zone_name, length_range[l_start + dl], width_range[w_start + dw])
+        for dl in range(footprint["length"])
+        for dw in range(footprint["width"])
+    ]
+
+    stack_heights = _placement_stack_heights(ship_id, exclude=(mission_id, objective_id, box_index))
+
+    resolved_height_pos = height_pos
+    if resolved_height_pos is None:
+        resolved_height_pos = max((stack_heights.get(cell, 0) for cell in covered_cells), default=0)
+
+    for cell in covered_cells:
+        if resolved_height_pos + footprint["height"] > zone["height"]:
+            return {"error": "Not enough height clearance at this position"}
+        if stack_heights.get(cell, 0) > resolved_height_pos:
+            return {"error": "Position is already occupied at this height"}
+
+    with _lock:
+        _conn.execute(
+            """INSERT INTO cargo_placements
+               (ship_id, mission_id, objective_id, box_index, box_scu, zone_name, length_pos, width_pos, height_pos)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(mission_id, objective_id, box_index) DO UPDATE SET
+                 ship_id = excluded.ship_id, box_scu = excluded.box_scu, zone_name = excluded.zone_name,
+                 length_pos = excluded.length_pos, width_pos = excluded.width_pos, height_pos = excluded.height_pos""",
+            (ship_id, mission_id, objective_id, box_index, box_scu, zone_name, length_pos, width_pos, resolved_height_pos),
+        )
+        _conn.commit()
+
+    return {"ok": True, "height_pos": resolved_height_pos}
+
+
+def remove_cargo_placement(ship_id, mission_id, objective_id, box_index):
+    with _lock:
+        _conn.execute(
+            "DELETE FROM cargo_placements WHERE ship_id = ? AND mission_id = ? AND objective_id = ? AND box_index = ?",
+            (ship_id, mission_id, objective_id, box_index),
+        )
+        _conn.commit()
+
+
+def auto_arrange_cargo(ship_id):
+    """Clears this ship's current placements and repacks the full manifest
+    from scratch: largest-footprint boxes first (first-fit-decreasing),
+    scanning each zone's floor cells in order and placing at the first spot
+    with enough height clearance. A simple, deterministic packer -- not
+    guaranteed optimal, but never overlaps or exceeds a zone's real bounds.
+    Boxes that don't fit anywhere are returned as unplaced rather than
+    forced in somewhere invalid."""
+    zones = get_ship_cargo_grid(ship_id)
+    if not zones:
+        return {"error": "Unknown ship or ship has no cargo grid defined"}
+
+    manifest = get_cargo_manifest()
+    boxes = []
+    for b in manifest:
+        footprint = resolve_container_footprint(b["box_scu"])
+        if footprint is not None:
+            boxes.append((b, footprint))
+    boxes.sort(key=lambda bf: bf[1]["length"] * bf[1]["width"] * bf[1]["height"], reverse=True)
+
+    with _lock:
+        _conn.execute("DELETE FROM cargo_placements WHERE ship_id = ?", (ship_id,))
+        _conn.commit()
+
+    stack_heights = {}
+    placed = []
+    unplaced = []
+    for box, footprint in boxes:
+        location = None
+        for zone in zones:
+            length_range = _letter_range(zone["length_start"], zone["length_end"])
+            width_range = _letter_range(zone["width_start"], zone["width_end"])
+            if footprint["length"] > len(length_range) or footprint["width"] > len(width_range):
+                continue
+            for l_start in range(len(length_range) - footprint["length"] + 1):
+                for w_start in range(len(width_range) - footprint["width"] + 1):
+                    covered = [
+                        (zone["name"], length_range[l_start + dl], width_range[w_start + dw])
+                        for dl in range(footprint["length"])
+                        for dw in range(footprint["width"])
+                    ]
+                    base = max((stack_heights.get(c, 0) for c in covered), default=0)
+                    if base + footprint["height"] <= zone["height"]:
+                        location = (zone["name"], length_range[l_start], width_range[w_start], base, covered)
+                        break
+                if location:
+                    break
+            if location:
+                break
+        if location is None:
+            unplaced.append(box)
+            continue
+        zone_name, length_pos, width_pos, height_pos, covered = location
+        for c in covered:
+            stack_heights[c] = height_pos + footprint["height"]
+        with _lock:
+            _conn.execute(
+                """INSERT INTO cargo_placements
+                   (ship_id, mission_id, objective_id, box_index, box_scu, zone_name, length_pos, width_pos, height_pos)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    ship_id, box["mission_id"], box["objective_id"], box["box_index"], box["box_scu"],
+                    zone_name, length_pos, width_pos, height_pos,
+                ),
+            )
+            _conn.commit()
+        placed.append({**box, "zone_name": zone_name, "length_pos": length_pos, "width_pos": width_pos, "height_pos": height_pos})
+
+    return {"placed": placed, "unplaced_count": len(unplaced)}
+
+
 def manual_set_status(mission_id, status, timestamp=None):
     """User-driven status override from the cleanup UI (e.g. archiving a
     stale mission left over from an earlier session). Unlike the log-driven
@@ -465,6 +765,9 @@ def dismiss_mission(mission_id, timestamp=None):
         _conn.execute(
             "UPDATE missions SET dismissed = 1, last_seen_at = ? WHERE mission_id = ?", (ts, mission_id)
         )
+        # A dismissed mission's cargo no longer appears in the manifest, so
+        # any Cargo Layout placement for it would be orphaned/stale.
+        _conn.execute("DELETE FROM cargo_placements WHERE mission_id = ?", (mission_id,))
         _conn.commit()
 
 
@@ -544,4 +847,153 @@ def get_stats():
         "reward_total": reward_total,
         "active_reward_total": active_reward_total,
         "average_reward_per_scu": average_reward_per_scu,
+    }
+
+
+def get_earnings_by_day():
+    """Completed, non-dismissed missions bucketed by calendar day -- the date
+    portion of completed_at (an ISO 8601 string like
+    "2026-08-24T18:10:41.414Z"), taken with a plain string slice rather than
+    a SQLite date function, matching how every other ISO timestamp in this
+    codebase is handled. Reward/SCU rules mirror get_stats() exactly: a
+    completed mission always adds to that day's contract count and SCU, but
+    only contributes to reward_total (and the SCU used for that day's
+    aUEC/SCU average) if it actually has a reward -- a day with
+    completed-but-unpaid contracts still shows up, just without reward
+    credit from those rows."""
+    with _lock:
+        rows = _conn.execute(
+            "SELECT completed_at, total_scu, reward FROM missions "
+            "WHERE status = ? AND dismissed = 0 AND completed_at IS NOT NULL AND completed_at != ''",
+            (STATUS_COMPLETED,),
+        ).fetchall()
+
+    days = {}
+    for r in rows:
+        day = r["completed_at"][:10]
+        bucket = days.setdefault(
+            day, {"day": day, "contracts_completed": 0, "scu_delivered": 0, "reward_total": 0, "_reward_scu": 0}
+        )
+        bucket["contracts_completed"] += 1
+        bucket["scu_delivered"] += r["total_scu"] or 0
+        if r["reward"]:
+            bucket["reward_total"] += r["reward"]
+            bucket["_reward_scu"] += r["total_scu"] or 0
+
+    result = []
+    for bucket in days.values():
+        bucket["auec_per_scu"] = (
+            round(bucket["reward_total"] / bucket["_reward_scu"], 2) if bucket["_reward_scu"] else None
+        )
+        del bucket["_reward_scu"]
+        result.append(bucket)
+    result.sort(key=lambda b: b["day"], reverse=True)
+    return result
+
+
+def get_location_scu_stats():
+    """Two SCU numbers per location name:
+
+    - delivered_scu: reliable and directly known -- sum of completed,
+      non-skipped Dropoff objectives' total_scu, grouped by destination,
+      restricted to non-dismissed missions. Deliberately NOT restricted to
+      fully-completed missions -- a dropoff that's already Completed counts
+      even if the rest of a multi-leg contract is still Active, since that
+      cargo really did land there.
+    - picked_up_scu: derived, never directly logged -- Game.log never names
+      an individual pickup's own SCU, and the manual pickup-location UI
+      doesn't capture it either. For a mission with exactly one *effective*
+      Pickup objective (skipped = 0 -- some contracts list multiple pickups
+      where only one is real and the rest get marked skipped by the
+      player), that single pickup's location is credited with the mission's
+      completed Dropoff SCU. Missions with zero or 2+ effective pickups, or
+      whose one pickup has no location set, are excluded entirely from
+      picked_up_scu -- a deliberate simplification the UI must keep visible
+      as a caveat, never silently smoothed over."""
+    with _lock:
+        rows = _conn.execute(
+            "SELECT o.mission_id AS mission_id, o.objective_type AS objective_type, "
+            "o.destination AS destination, o.total_scu AS total_scu, "
+            "o.status AS objective_status, o.skipped AS skipped "
+            "FROM objectives o JOIN missions m ON m.mission_id = o.mission_id "
+            "WHERE m.dismissed = 0 AND o.objective_type IN (?, ?)",
+            (OBJECTIVE_TYPE_PICKUP, OBJECTIVE_TYPE_DROPOFF),
+        ).fetchall()
+
+    locations = {}
+
+    def bucket(name):
+        return locations.setdefault(name, {"location": name, "delivered_scu": 0, "picked_up_scu": 0})
+
+    dropoff_scu_by_mission = {}
+    pickups_by_mission = {}
+
+    for r in rows:
+        if r["objective_type"] == OBJECTIVE_TYPE_DROPOFF:
+            if (
+                r["objective_status"] == STATUS_COMPLETED
+                and not r["skipped"]
+                and r["destination"]
+                and r["total_scu"] is not None
+            ):
+                bucket(r["destination"])["delivered_scu"] += r["total_scu"]
+                dropoff_scu_by_mission[r["mission_id"]] = (
+                    dropoff_scu_by_mission.get(r["mission_id"], 0) + r["total_scu"]
+                )
+        elif r["objective_type"] == OBJECTIVE_TYPE_PICKUP:
+            if not r["skipped"]:
+                pickups_by_mission.setdefault(r["mission_id"], []).append(r["destination"])
+
+    for mission_id, destinations in pickups_by_mission.items():
+        if len(destinations) != 1:
+            continue
+        destination = destinations[0]
+        if not destination:
+            continue
+        scu = dropoff_scu_by_mission.get(mission_id, 0)
+        if scu:
+            bucket(destination)["picked_up_scu"] += scu
+
+    return sorted(locations.values(), key=lambda b: b["location"].lower())
+
+
+def get_active_travel_locations():
+    """Every place you still need to physically visit for your currently
+    active contracts -- a route-planning list ("where do I need to go
+    next"), not lifetime statistics. Only Active, non-dismissed missions'
+    not-yet-completed, non-skipped Pickup/Dropoff objectives with a
+    destination on record are included: once a stop is done, or a mission
+    completes/is abandoned/dismissed, it drops off this list on its own."""
+    with _lock:
+        rows = _conn.execute(
+            "SELECT o.objective_type AS objective_type, o.destination AS destination, "
+            "o.cargo AS cargo, o.total_scu AS total_scu, "
+            "m.mission_id AS mission_id, m.display_title AS display_title, m.accepted_at AS accepted_at "
+            "FROM objectives o JOIN missions m ON m.mission_id = o.mission_id "
+            "WHERE m.status = ? AND m.dismissed = 0 AND o.status != 'Completed' AND o.skipped = 0 "
+            "AND o.destination IS NOT NULL AND o.destination != '' "
+            "AND o.objective_type IN (?, ?)",
+            (STATUS_ACTIVE, OBJECTIVE_TYPE_PICKUP, OBJECTIVE_TYPE_DROPOFF),
+        ).fetchall()
+
+    def build(objective_type):
+        locations = {}
+        for r in rows:
+            if r["objective_type"] != objective_type:
+                continue
+            bucket = locations.setdefault(r["destination"], {"location": r["destination"], "stops": []})
+            bucket["stops"].append(
+                {
+                    "mission_id": r["mission_id"],
+                    "display_title": r["display_title"] or "(untitled contract)",
+                    "accepted_at": r["accepted_at"],
+                    "cargo": r["cargo"],
+                    "total_scu": r["total_scu"],
+                }
+            )
+        return sorted(locations.values(), key=lambda b: b["location"].lower())
+
+    return {
+        "pickups": build(OBJECTIVE_TYPE_PICKUP),
+        "deliveries": build(OBJECTIVE_TYPE_DROPOFF),
     }
