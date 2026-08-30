@@ -125,6 +125,29 @@ def clean_text(text):
     return text.strip(" :")
 
 
+# The stock game's own "New Objective" notification names a destination with
+# its position baked in -- "<Name> above <Body>" for an orbiting station,
+# "<Name> at the L<n> Lagrange of <Body>" for a Lagrange point -- rather than
+# just the name. Confirmed against real Game.log across many contracts, not
+# a one-off. Only these two fixed, known phrasings are stripped; anything
+# else is left exactly as the game wrote it.
+_ABOVE_SUFFIX_RE = re.compile(r"^(.+?)\s+above\s+.+$", re.IGNORECASE)
+_LAGRANGE_SUFFIX_RE = re.compile(r"^(.+?)\s+at\s+the\s+L\d+\s+Lagrange\s+(?:[Pp]oint\s+)?of\s+.+$", re.IGNORECASE)
+
+
+def clean_location_name(text):
+    """clean_text(), plus stripping the positional suffix above -- so a
+    destination parsed straight off a "New Objective" line matches the same
+    place's plain name in starSystems.json, the location autocomplete, and
+    the route planner."""
+    name = clean_text(text)
+    for pattern in (_ABOVE_SUFFIX_RE, _LAGRANGE_SUFFIX_RE):
+        match = pattern.match(name)
+        if match:
+            return match.group(1).strip()
+    return name
+
+
 def extract_log_timestamp(line):
     match = _LOG_TIMESTAMP_RE.match(line)
     return match.group(1) if match else None
@@ -167,7 +190,7 @@ def parse_line(line):
             "cargo": clean_text(match.group("cargo")),
             "current_scu": int(match.group("current")),
             "total_scu": int(match.group("total")),
-            "destination": clean_text(match.group("destination")),
+            "destination": clean_location_name(match.group("destination")),
             "timestamp": timestamp,
         }
 
@@ -182,7 +205,7 @@ def parse_line(line):
             "cargo": clean_text(match.group("cargo")),
             "current_scu": None,
             "total_scu": None,
-            "destination": clean_text(match.group("destination")),
+            "destination": clean_location_name(match.group("destination")),
             "timestamp": timestamp,
         }
 
@@ -197,7 +220,7 @@ def parse_line(line):
             "cargo": clean_text(match.group("cargo")),
             "current_scu": None,
             "total_scu": None,
-            "destination": clean_text(match.group("destination")),
+            "destination": clean_location_name(match.group("destination")),
             "timestamp": timestamp,
         }
 

@@ -169,7 +169,10 @@ class ParseDeliveryObjectiveTests(unittest.TestCase):
         self.assertEqual(event["cargo"], "Waste")
         self.assertEqual(event["current_scu"], 0)
         self.assertEqual(event["total_scu"], 172)
-        self.assertEqual(event["destination"], "Rod's Fuel 'N Supplies at the L4 Lagrange of Pyro V")
+        # The game's own "at the L4 Lagrange of Pyro V" positional suffix is
+        # stripped so this matches the plain name used everywhere else
+        # (starSystems.json, the route planner) -- see clean_location_name().
+        self.assertEqual(event["destination"], "Rod's Fuel 'N Supplies")
 
     def test_title_is_never_the_source_of_cargo_destinations(self):
         # Regression fixture from handoff doc section 6/24 (Example A): the
@@ -238,6 +241,33 @@ class NamedPickupAndItemDeliveryTests(unittest.TestCase):
         )
         self.assertEqual(event["total_scu"], 172)
         self.assertEqual(event["current_scu"], 0)
+
+
+class CleanLocationNameTests(unittest.TestCase):
+    def test_strips_above_body_suffix(self):
+        self.assertEqual(sc_parser.clean_location_name("Ruin Station above Pyro VI"), "Ruin Station")
+        self.assertEqual(sc_parser.clean_location_name("Orbituary above Pyro III"), "Orbituary")
+
+    def test_strips_lagrange_suffix(self):
+        self.assertEqual(
+            sc_parser.clean_location_name("Checkmate at the L4 Lagrange of Pyro II"), "Checkmate"
+        )
+        self.assertEqual(
+            sc_parser.clean_location_name("Rod's Fuel 'N Supplies at the L4 Lagrange of Pyro V"),
+            "Rod's Fuel 'N Supplies",
+        )
+
+    def test_names_with_no_known_suffix_are_left_untouched(self):
+        # Only the two confirmed, fixed phrasings are stripped -- anything
+        # else (including a name that happens to contain "near") stays
+        # exactly as the game wrote it, never guessed at.
+        self.assertEqual(sc_parser.clean_location_name("wreck site near Hurston"), "wreck site near Hurston")
+        self.assertEqual(sc_parser.clean_location_name("a Private Landing Pad"), "a Private Landing Pad")
+        self.assertEqual(sc_parser.clean_location_name("Ruin Station"), "Ruin Station")
+
+    def test_blank_returns_empty_string(self):
+        self.assertEqual(sc_parser.clean_location_name(""), "")
+        self.assertEqual(sc_parser.clean_location_name(None), "")
 
 
 class RewardDetectionEventsTests(unittest.TestCase):

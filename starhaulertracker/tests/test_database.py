@@ -73,6 +73,73 @@ class RestoredMissionTests(DatabaseTestCase):
         self.assertEqual(mission["source_summary"], "Stanton Gateway")
 
 
+class SplitRouteCleansLocationNamesTests(DatabaseTestCase):
+    def test_strips_the_games_positional_suffix_from_each_side(self):
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        database.upsert_mission_accepted(
+            mission_id, "title",
+            "Member", "M", "Checkmate at the L4 Lagrange of Pyro II -> Ruin Station above Pyro VI",
+            "2026-01-01T00:00:00.000Z",
+        )
+
+        mission = database.get_mission(mission_id)
+        self.assertEqual(mission["source_summary"], "Checkmate")
+        self.assertEqual(mission["destination_summary"], "Ruin Station")
+
+    def test_multiple_comma_separated_destinations_are_each_cleaned_not_collapsed(self):
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        database.upsert_mission_accepted(
+            mission_id, "title", "Member", "M",
+            "Ruin Station -> Megumi Refueling at the L5 Lagrange of Pyro VI, "
+            "Starlight Service Station at the L1 Lagrange of Pyro III",
+            "2026-01-01T00:00:00.000Z",
+        )
+
+        mission = database.get_mission(mission_id)
+        self.assertEqual(mission["destination_summary"], "Megumi Refueling, Starlight Service Station")
+
+
+class BackfillCleanLocationNamesTests(DatabaseTestCase):
+    def test_reinitializing_the_db_cleans_up_previously_stored_junk_destinations(self):
+        # Simulates data written before clean_location_name() existed --
+        # raw SQL, bypassing the (already-cleaning) normal write path.
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        database.upsert_mission_accepted(mission_id, "title", "Member", "M", None, "2026-01-01T00:00:00.000Z")
+        conn = database._conn
+        conn.execute(
+            "INSERT INTO objectives (mission_id, objective_id, objective_type, cargo, destination, current_scu, total_scu, status) "
+            "VALUES (?, 'dropoff_0', 'Dropoff', 'Waste', 'Ruin Station above Pyro VI', 0, 10, 'Active')",
+            (mission_id,),
+        )
+        conn.execute(
+            "UPDATE missions SET source_summary = ?, destination_summary = ? WHERE mission_id = ?",
+            ("Checkmate at the L4 Lagrange of Pyro II", "Ruin Station above Pyro VI", mission_id),
+        )
+        conn.commit()
+        database.close_db()
+
+        database.init_db(self.db_path)
+
+        objectives = database.get_active_travel_locations()
+        self.assertEqual(objectives["deliveries"][0]["location"], "Ruin Station")
+        mission = database.get_mission(mission_id)
+        self.assertEqual(mission["source_summary"], "Checkmate")
+        self.assertEqual(mission["destination_summary"], "Ruin Station")
+
+    def test_is_a_no_op_when_names_are_already_clean(self):
+        mission_id = "ce0c9b65-d7e7-42bb-b94a-4983c9d04d31"
+        database.upsert_mission_accepted(
+            mission_id, "title", "Member", "M", "Checkmate -> Ruin Station", "2026-01-01T00:00:00.000Z"
+        )
+        database.close_db()
+
+        database.init_db(self.db_path)
+
+        mission = database.get_mission(mission_id)
+        self.assertEqual(mission["source_summary"], "Checkmate")
+        self.assertEqual(mission["destination_summary"], "Ruin Station")
+
+
 class ObjectiveKeyTests(DatabaseTestCase):
     def test_same_objective_id_under_different_missions_stays_distinct(self):
         # handoff doc section 24: the same objective family ID appeared under

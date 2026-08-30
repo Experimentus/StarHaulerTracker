@@ -20,6 +20,7 @@ from models import (
     OBJECTIVE_TYPE_DROPOFF,
     classify_objective_type,
 )
+from parser import clean_location_name
 from reference_data import (
     resolve_cargo_type_id,
     get_ship_cargo_grid,
@@ -102,6 +103,7 @@ def init_db(db_path):
         _conn.execute("PRAGMA foreign_keys = ON")
         _conn.executescript(_SCHEMA_SQL)
         _migrate_schema()
+        _backfill_clean_location_names()
         _conn.commit()
 
 
@@ -129,6 +131,37 @@ def _migrate_schema():
         _conn.execute("ALTER TABLE objectives ADD COLUMN skipped INTEGER NOT NULL DEFAULT 0")
 
 
+def _backfill_clean_location_names():
+    """One-time cleanup for destinations/summaries recorded before
+    clean_location_name() started stripping the game's own "above <Body>" /
+    "at the L<n> Lagrange of <Body>" positional text from a destination --
+    e.g. "Ruin Station above Pyro VI" becomes "Ruin Station", matching
+    starSystems.json so the route planner can actually route to it. A no-op
+    once everything is already clean, so safe to run on every startup."""
+    for row in _conn.execute(
+        "SELECT mission_id, objective_id, destination FROM objectives "
+        "WHERE destination IS NOT NULL AND destination != ''"
+    ).fetchall():
+        cleaned = clean_location_name(row["destination"])
+        if cleaned != row["destination"]:
+            _conn.execute(
+                "UPDATE objectives SET destination = ? WHERE mission_id = ? AND objective_id = ?",
+                (cleaned, row["mission_id"], row["objective_id"]),
+            )
+
+    for row in _conn.execute(
+        "SELECT mission_id, source_summary, destination_summary FROM missions "
+        "WHERE source_summary IS NOT NULL OR destination_summary IS NOT NULL"
+    ).fetchall():
+        new_source = _clean_route_segment(row["source_summary"])
+        new_destination = _clean_route_segment(row["destination_summary"])
+        if new_source != row["source_summary"] or new_destination != row["destination_summary"]:
+            _conn.execute(
+                "UPDATE missions SET source_summary = ?, destination_summary = ? WHERE mission_id = ?",
+                (new_source, new_destination, row["mission_id"]),
+            )
+
+
 def close_db():
     global _conn
     with _lock:
@@ -141,13 +174,25 @@ def _now_iso():
     return datetime.now(timezone.utc).isoformat()
 
 
+def _clean_route_segment(segment):
+    """A route segment can name several stops (comma-separated) -- each one
+    is cleaned individually via clean_location_name (stripping the game's
+    "above <Body>"/"at the L<n> Lagrange of <Body>" positional text), then
+    rejoined, so cleaning multiple names never collapses them into one."""
+    if not segment:
+        return None
+    names = [clean_location_name(part) for part in segment.split(",")]
+    names = [name for name in names if name]
+    return ", ".join(names) or None
+
+
 def _split_route(route_summary):
     if not route_summary:
         return None, None
     if "->" in route_summary:
         source, _, destination = route_summary.partition("->")
-        return source.strip(" ,") or None, destination.strip(" ,") or None
-    return route_summary.strip(" ,") or None, None
+        return _clean_route_segment(source), _clean_route_segment(destination)
+    return _clean_route_segment(route_summary), None
 
 
 def _ensure_mission_row(mission_id, ts):
